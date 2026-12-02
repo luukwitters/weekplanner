@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekplanner stijlen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9eaee; font-family: system-ui, sans-serif; color: #222; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.3rem; }
+  .intro { margin: 0 0 24px; color: #555; max-width: 60ch; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 10px; width: 340px; max-width: 100%; }
+  .col h2 { margin: 0; font-size: 1.05rem; }
+  .col p { margin: 0; color: #555; font-size: .9rem; }
+  .phone { width: 340px; max-width: 100%; height: 700px; border-radius: 34px; overflow: hidden;
+           border: 8px solid #1b1b1f; box-shadow: 0 14px 40px rgb(0 0 0 / .18); position: relative; }
+  .screen { height: 100%; overflow: auto; background: var(--bg); color: var(--ink); font-family: var(--font); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .muted { color: var(--muted); }
+  .chip { font-size: .72rem; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--chip-ink); white-space: nowrap; }
+  .rep { font-size: .8rem; color: var(--muted); }
+  .task { padding: 10px 0; border-top: 1px solid var(--line); }
+  .task:first-child { border-top: 0; }
+  .task .text { flex: 1; min-width: 0; }
+  .done .text { text-decoration: line-through; color: var(--muted); }
+
+  /* ---------- A: Rustig groen ---------- */
+  .a { --bg:#eef3ef; --card:#fff; --ink:#1f2d27; --muted:#6c7f76; --line:#e1e9e4; --accent:#3f8a68; --chip:#e1f0e8; --chip-ink:#2f6e52; --font:"Nunito",system-ui,sans-serif; }
+  .a .head { padding: 22px 18px 14px; }
+  .a .head h3 { margin: 0; font-size: 1.5rem; font-weight: 800; }
+  .a .tabs { display: flex; gap: 6px; padding: 0 18px 12px; }
+  .a .tab { white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: var(--card); font-size: .85rem; font-weight: 700; color: var(--muted); }
+  .a .tab.on { background: var(--accent); color: #fff; }
+  .a .card { background: var(--card); margin: 0 14px 12px; border-radius: 20px; padding: 14px 16px 6px; box-shadow: 0 2px 8px rgb(30 60 45 / .06); }
+  .a .card h4 { margin: 0 0 4px; font-size: 1rem; font-weight: 800; display: flex; justify-content: space-between; }
+  .a .box { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c6d6cd; flex: none; }
+  .a .done .box { background: var(--accent); border-color: var(--accent); }
+  .a .today { outline: 2px solid var(--accent); }
+  .a .bar { height: 6px; border-radius: 9px; background: var(--line); margin: 4px 0 10px; overflow: hidden; }
+  .a .bar i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 9px; }
+
+  /* ---------- B: Speels ---------- */
+  .b { --bg:#fff8ec; --card:#fff; --ink:#2b2140; --muted:#8a7f99; --line:#f1e8da; --accent:#ff7a59; --chip:#efe9ff; --chip-ink:#5b3fc4; --font:"Fredoka",system-ui,sans-serif; }
+  .b .head { padding: 20px 18px 16px; background: #5b3fc4; color: #fff; border-radius: 0 0 26px 26px; }
+  .b .head h3 { margin: 0; font-size: 1.55rem; font-weight: 600; }
+  .b .head .muted { color: #d9cffd; }
+  .b .days { display: flex; gap: 6px; margin-top: 14px; }
+  .b .d { flex: 1; text-align: center; padding: 6px 0; border-radius: 12px; background: rgb(255 255 255 / .14); font-size: .8rem; }
+  .b .d b { display: block; font-size: 1rem; }
+  .b .d.on { background: #ffd23f; color: #2b2140; }
+  .b .card { background: var(--card); margin: 14px 14px 0; border-radius: 22px; padding: 14px 16px 6px; border: 2px solid var(--line); }
+  .b .card h4 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 600; display: flex; justify-content: space-between; }
+  .b .box { width: 28px; height: 28px; border-radius: 10px; border: 2.5px solid #d8cfe9; flex: none; display: grid; place-items: center; color: #fff; font-size: .9rem; }
+  .b .done .box { background: #2dbd7e; border-color: #2dbd7e; }
+  .b .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+  /* ---------- C: Strak ---------- */
+  .c { --bg:#f7f7f8; --card:#fff; --ink:#111214; --muted:#7b7e86; --line:#ececee; --accent:#2f5bea; --chip:#f0f1f3; --chip-ink:#4a4d55; --font:"Inter",system-ui,sans-serif; }
+  .c .head { padding: 22px 18px 10px; }
+  .c .head h3 { margin: 0; font-family: "Space Grotesk",sans-serif; font-size: 1.7rem; letter-spacing: -.02em; }
+  .c .sec { padding: 14px 18px 4px; }
+  .c .sec h4 { margin: 0 0 2px; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; font-weight: 600; }
+  .c .sec.today h4 { color: var(--accent); }
+  .c .box { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #c9cbd1; flex: none; }
+  .c .done .box { background: var(--ink); border-color: var(--ink); }
+  .c .task { font-size: .92rem; }
+  .c .chip { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>Drie stijlrichtingen</h1>
+<p class="intro">Dezelfde inhoud in drie stijlen, met de nieuwe functies al zichtbaar: een lijst "Deze week" (klusjes zonder vaste dag), geschatte duur per taak, totaal per dag en herhalende taken (↻). Kies er een, of combineer onderdelen.</p>
+
+<div class="grid">
+
+  <!-- A -->
+  <div class="col">
+    <h2>A · Rustig groen</h2>
+    <p>Zacht, huiselijk en kalm. Ronde vormen, Nunito als lettertype. Een voortgangsbalk laat zien hoeveel van de week al af is.</p>
+    <div class="phone"><div class="screen a">
+      <div class="head">
+        <div class="muted" style="font-weight:700;font-size:.85rem">Week 49 · 30 nov – 6 dec</div>
+        <h3>Huishouden</h3>
+        <div class="bar"><i></i></div>
+        <div class="muted" style="font-size:.8rem">4 van 10 klaar</div>
+      </div>
+      <div class="tabs"><span class="tab on">Week</span><span class="tab">Deze week</span><span class="tab">Notities</span></div>
+      <div class="card">
+        <h4>Deze week, ooit <span class="chip">2 u 15 m</span></h4>
+        <div class="task row"><span class="box"></span><span class="text">Badkamer schoonmaken</span><span class="chip">45 m</span></div>
+        <div class="task row done"><span class="box"></span><span class="text">Bedden verschonen</span><span class="chip">30 m</span></div>
+        <div class="task row"><span class="box"></span><span class="text">Koelkast uitmesten</span><span class="chip">1 u</span></div>
+      </div>
+      <div class="card today">
+        <h4>Woensdag 2 dec <span class="chip">1 u 20 m</span></h4>
+        <div class="task row done"><span class="box"></span><span class="text">Was draaien</span><span class="rep">↻</span><span class="chip">20 m</span></div>
+        <div class="task row"><span class="box"></span><span class="text"><b>18:00</b> Koken</span><span class="chip">1 u</span></div>
+      </div>
+      <div class="card">
+        <h4>Donderdag 3 dec <span class="chip">40 m</span></h4>
+        <div class="task row"><span class="box"></span><span class="text">Stofzuigen beneden</span><span class="chip">40 m</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <h2>B · Speels en kleurrijk</h2>
+    <p>Vrolijk en uitgesproken. Een dagenbalk bovenin, kleurstipjes per soort klus en Fredoka als ronde letter. Het afvinken voelt als een beloning.</p>
+    <div class="phone"><div class="screen b">
+      <div class="head">
+        <div class="muted" style="font-size:.85rem">Week 49</div>
+        <h3>Wat moet er gebeuren?</h3>
+        <div class="days">
+          <span class="d">ma<b>30</b></span><span class="d">di<b>1</b></span><span class="d on">wo<b>2</b></span><span class="d">do<b>3</b></span><span class="d">vr<b>4</b></span><span class="d">za<b>5</b></span><span class="d">zo<b>6</b></span>
+        </div>
+      </div>
+      <div class="card">
+        <h4>📋 Deze week <span class="chip">2 u 15 m</span></h4>
+        <div class="task row"><span class="box"></span><span class="dot" style="background:#3fa9f5"></span><span class="text">Badkamer schoonmaken</span><span class="chip">45 m</span></div>
+        <div class="task row done"><span class="box">✓</span><span class="dot" style="background:#ff7a59"></span><span class="text">Bedden verschonen</span><span class="chip">30 m</span></div>
+        <div class="task row"><span class="box"></span><span class="dot" style="background:#2dbd7e"></span><span class="text">Koelkast uitmesten</span><span class="chip">1 u</span></div>
+      </div>
+      <div class="card" style="border-color:#ffd23f">
+        <h4>Woensdag <span class="chip">1 u 20 m</span></h4>
+        <div class="task row done"><span class="box">✓</span><span class="dot" style="background:#3fa9f5"></span><span class="text">Was draaien</span><span class="rep">↻</span><span class="chip">20 m</span></div>
+        <div class="task row"><span class="box"></span><span class="dot" style="background:#2dbd7e"></span><span class="text">18:00 Koken</span><span class="chip">1 u</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <h2>C · Strak en minimaal</h2>
+    <p>Rustig en zakelijk, zoals Todoist. Weinig kaders, veel witruimte en één blauwe accentkleur. Hier past de meeste informatie op één scherm.</p>
+    <div class="phone"><div class="screen c">
+      <div class="head">
+        <div class="muted" style="font-size:.8rem">30 nov – 6 dec</div>
+        <h3>Week 49</h3>
+      </div>
+      <div class="sec">
+        <h4><span>Deze week</span><span>2 u 15 m</span></h4>
+        <div class="task row"><span class="box"></span><span class="text">Badkamer schoonmaken</span><span class="chip">45 m</span></div>
+        <div class="task row done"><span class="box"></span><span class="text">Bedden verschonen</span><span class="chip">30 m</span></div>
+        <div class="task row"><span class="box"></span><span class="text">Koelkast uitmesten</span><span class="chip">1 u</span></div>
+      </div>
+      <div class="sec today">
+        <h4><span>Vandaag · wo 2 dec</span><span>1 u 20 m</span></h4>
+        <div class="task row done"><span class="box"></span><span class="text">Was draaien</span><span class="rep">↻</span><span class="chip">20 m</span></div>
+        <div class="task row"><span class="box"></span><span class="text"><span class="muted">18:00</span> Koken</span><span class="chip">1 u</span></div>
+      </div>
+      <div class="sec">
+        <h4><span>Do 3 dec</span><span>40 m</span></h4>
+        <div class="task row"><span class="box"></span><span class="text">Stofzuigen beneden</span><span class="chip">40 m</span></div>
+      </div>
+      <div class="sec">
+        <h4><span>Vr 4 dec</span><span>—</span></h4>
+        <div class="task row muted" style="font-size:.85rem">Niks gepland</div>
+      </div>
+    </div></div>
+  </div>
+
+</div>
+</body>
+</html>
