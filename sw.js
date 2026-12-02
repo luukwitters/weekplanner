@@ -1,6 +1,8 @@
 // Service worker: laat de app offline werken.
 // Netwerk eerst (zodat updates meteen binnenkomen), cache als terugval.
-const CACHE = "weekplanner-v1";
+// Versie ophogen bij elke release, zodat oude caches worden opgeruimd.
+// Het lettertype (Google Fonts) wordt via de fetch-handler hieronder ook gecachet, dus werkt offline.
+const CACHE = "weekplanner-v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

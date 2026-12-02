@@ -4,32 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Weekplanner</title>
-<meta name="theme-color" content="#4f52c9">
+<meta name="theme-color" content="#eef3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a16" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  /* Stijl "Rustig groen": zacht, huiselijk, ronde vormen. */
   :root {
-    --bg: #f3f4f9;
+    --bg: #eef3ef;
     --card: #ffffff;
-    --ink: #1c2033;
-    --muted: #6b7088;
-    --line: #e2e4ee;
-    --accent: #4f52c9;
-    --accent-soft: #e7e8fb;
-    --done: #a3a7bb;
+    --ink: #1f2d27;
+    --muted: #6c7f76;
+    --line: #e1e9e4;
+    --ring: #c6d6cd;
+    --accent: #3f8a68;
+    --on-accent: #ffffff;
+    --accent-soft: #e1f0e8;
+    --accent-ink: #2f6e52;
+    --done: #9fb0a8;
+    --shadow: 0 2px 10px rgb(30 60 45 / .07);
+    --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12131c;
-      --card: #1c1e2b;
-      --ink: #eceef8;
-      --muted: #9599b3;
-      --line: #2c2f42;
-      --accent: #8f92ff;
-      --accent-soft: #272a4a;
-      --done: #5c6079;
+      --bg: #121a16;
+      --card: #1b2520;
+      --ink: #e5eee9;
+      --muted: #8fa399;
+      --line: #26322c;
+      --ring: #3a4a42;
+      --accent: #5fb58c;
+      --on-accent: #0f1a14;
+      --accent-soft: #21362b;
+      --accent-ink: #8fd3b0;
+      --done: #5e6f66;
+      --shadow: none;
       color-scheme: dark;
     }
   }
@@ -38,75 +51,91 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.4 var(--font);
     -webkit-tap-highlight-color: transparent;
   }
   button { font: inherit; color: inherit; cursor: pointer; }
 
+  /* Bovenbalk met weeknavigatie (blijft staan bij scrollen) */
   header {
     position: sticky; top: 0; z-index: 5;
     background: var(--bg);
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
-    border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
   }
   .bar { display: flex; align-items: center; gap: 8px; max-width: 640px; margin: 0 auto; }
-  .title { flex: 1; min-width: 0; }
-  .title h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
-  .title p { margin: 0; color: var(--muted); font-size: .85rem; }
+  .week-label { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  .week-label b { color: var(--ink); font-weight: 800; }
   .icon-btn {
-    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--card); display: grid; place-items: center; font-size: 1.1rem;
+    width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 1.15rem;
   }
   .today-btn {
-    height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--card); font-size: .9rem;
+    height: 34px; padding: 0 14px; border-radius: 99px; border: 0;
+    background: var(--accent-soft); color: var(--accent-ink); font-size: .85rem; font-weight: 700;
   }
-  .today-btn[hidden] { display: none; }
+
+  /* Titel + voortgang */
+  .hero {
+    max-width: 640px; margin: 0 auto;
+    padding: 8px max(18px, env(safe-area-inset-right, 0px)) 4px max(18px, env(safe-area-inset-left, 0px));
+  }
+  .hero-top { display: flex; align-items: center; gap: 10px; }
+  .hero h1 { flex: 1; margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
+  .progress { height: 8px; border-radius: 99px; background: var(--line); margin: 10px 0 6px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+  .progress-text { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
 
   main {
     max-width: 640px; margin: 0 auto;
-    padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) max(16px, env(safe-area-inset-left, 0px));
-    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) max(14px, env(safe-area-inset-left, 0px));
+    display: flex; flex-direction: column; gap: 12px;
   }
 
   .day {
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px 12px 8px;
+    background: var(--card); border-radius: 22px; box-shadow: var(--shadow);
+    padding: 14px 16px 6px;
+    border: 1px solid transparent;
   }
-  .day.is-today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .day-head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 6px; }
-  .day-name { font-weight: 650; text-transform: capitalize; }
-  .day-date { color: var(--muted); font-size: .9rem; }
+  .day.is-today { border: 2px solid var(--accent); padding: 13px 15px 5px; }
+  .day.is-past { opacity: .72; }
+  .day-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
+  .day-name { font-weight: 800; text-transform: capitalize; }
+  .day-date { color: var(--muted); font-size: .9rem; font-weight: 600; }
   .today-tag {
-    margin-left: auto; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-    color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px;
+    margin-left: auto; font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--accent-ink); background: var(--accent-soft); padding: 3px 10px; border-radius: 99px;
   }
 
   ul { list-style: none; margin: 0; padding: 0; }
   li.item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 4px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 0; border-top: 1px solid var(--line);
   }
   li.item:first-child { border-top: 0; }
   .check {
-    flex: none; width: 26px; height: 26px; border-radius: 8px;
-    border: 2px solid var(--line); background: transparent; display: grid; place-items: center;
-    color: #fff; font-size: .9rem; line-height: 1;
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--ring); background: transparent; display: grid; place-items: center;
+    color: var(--on-accent); font-size: .85rem; font-weight: 800; line-height: 1;
+    transition: background .15s, border-color .15s, transform .15s;
   }
+  .check:active { transform: scale(.88); }
   .item.done .check { background: var(--accent); border-color: var(--accent); }
+  .item.just-done .check { animation: pop .3s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.25); } }
   .item-body {
     flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0;
     display: flex; gap: 8px; align-items: baseline;
   }
-  .item-time { flex: none; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; font-size: .9rem; }
+  .item-time { flex: none; font-variant-numeric: tabular-nums; color: var(--accent-ink); font-weight: 800; font-size: .9rem; }
   .item-text { min-width: 0; overflow-wrap: anywhere; }
   .item.done .item-text, .item.done .item-time { color: var(--done); text-decoration: line-through; }
 
   .add {
-    width: 100%; margin-top: 4px; padding: 8px 4px; border: 0; background: none;
-    color: var(--muted); text-align: left; font-size: .95rem; border-radius: 10px;
+    width: 100%; margin-top: 2px; padding: 10px 0; border: 0; background: none;
+    color: var(--muted); text-align: left; font-size: .95rem; font-weight: 700; border-radius: 10px;
   }
-  .add:hover, .add:focus-visible { color: var(--accent); }
+  .add:hover, .add:focus-visible { color: var(--accent-ink); }
+  .empty { margin: 0; padding: 4px 0 2px; color: var(--muted); font-size: .9rem; }
 
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -133,9 +162,9 @@
   .row { display: flex; gap: 10px; }
   .row > label { flex: 1; min-width: 0; }
   .actions { display: flex; gap: 10px; margin-top: 4px; }
-  .btn { flex: 1; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-weight: 600; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.danger { flex: none; padding: 0 16px; color: #d0384b; }
+  .btn { flex: 1; height: 50px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 800; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.danger { flex: none; padding: 0 18px; color: #c2414f; }
   .btn.danger[hidden] { display: none; }
 
   .toast {
@@ -151,15 +180,20 @@
 <header>
   <div class="bar">
     <button class="icon-btn" id="prev" aria-label="Vorige week">‹</button>
-    <div class="title">
-      <h1 id="weekTitle">Week</h1>
-      <p id="weekRange"></p>
-    </div>
-    <button class="today-btn" id="toToday">Vandaag</button>
-    <button class="icon-btn" id="share" aria-label="Week delen">⇪</button>
+    <div class="week-label" id="weekLabel"></div>
     <button class="icon-btn" id="next" aria-label="Volgende week">›</button>
   </div>
 </header>
+
+<section class="hero">
+  <div class="hero-top">
+    <h1>Huishouden</h1>
+    <button class="today-btn" id="toToday">Naar vandaag</button>
+    <button class="icon-btn" id="share" aria-label="Week delen">⇪</button>
+  </div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <p class="progress-text" id="progressText"></p>
+</section>
 
 <main id="days"></main>
 
@@ -229,12 +263,27 @@ function sortItems(list) {
   return [...list].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 }
 
+let justDone = null;
+function weekRangeText() {
+  const end = addDays(weekStart, 6);
+  return `${fmt(weekStart)} – ${fmt(end)}`;
+}
+
 function render() {
   const todayKey = keyOf(new Date());
-  const end = addDays(weekStart, 6);
-  $("weekTitle").textContent = `Week ${isoWeek(weekStart)}`;
-  $("weekRange").textContent = `${fmt(weekStart)} – ${fmt(end)} ${end.getFullYear()}`;
+  const label = $("weekLabel");
+  label.replaceChildren();
+  const b = document.createElement("b");
+  b.textContent = `Week ${isoWeek(weekStart)}`;
+  label.append(b, ` · ${weekRangeText()}`);
   $("toToday").hidden = keyOf(mondayOf(new Date())) === keyOf(weekStart);
+
+  // Voortgang van de hele week
+  let total = 0, done = 0;
+  for (let i = 0; i < 7; i++) for (const it of data[keyOf(addDays(weekStart, i))] || []) { total++; if (it.done) done++; }
+  $("progressBar").style.width = total ? `${Math.round(done / total * 100)}%` : "0";
+  $("progressText").textContent = total === 0 ? "Nog niks gepland deze week"
+    : done === total ? `Alles klaar! ${done} van ${total} 🎉` : `${done} van ${total} klaar`;
 
   const main = $("days");
   main.replaceChildren();
@@ -242,7 +291,7 @@ function render() {
     const date = addDays(weekStart, i);
     const k = keyOf(date);
     const sec = document.createElement("section");
-    sec.className = "day" + (k === todayKey ? " is-today" : "");
+    sec.className = "day" + (k === todayKey ? " is-today" : k < todayKey ? " is-past" : "");
     sec.id = "d-" + k;
 
     const head = document.createElement("div");
@@ -260,12 +309,16 @@ function render() {
     const ul = document.createElement("ul");
     for (const it of sortItems(data[k] || [])) {
       const li = document.createElement("li");
-      li.className = "item" + (it.done ? " done" : "");
+      li.className = "item" + (it.done ? " done" : "") + (it === justDone ? " just-done" : "");
       const check = document.createElement("button");
       check.className = "check";
       check.setAttribute("aria-label", it.done ? "Markeer als niet gedaan" : "Markeer als gedaan");
       check.textContent = it.done ? "✓" : "";
-      check.onclick = () => { it.done = !it.done; save(); render(); };
+      check.onclick = () => {
+        it.done = !it.done;
+        justDone = it.done ? it : null; // kort "pop"-effect bij afvinken
+        save(); render(); justDone = null;
+      };
       const body = document.createElement("button");
       body.className = "item-body";
       if (it.time) {
@@ -367,7 +420,7 @@ function scrollToToday() {
 
 // ---------- Week delen als tekst (WhatsApp e.d.) ----------
 $("share").onclick = async () => {
-  const lines = [`📅 Week ${isoWeek(weekStart)} (${$("weekRange").textContent})`];
+  const lines = [`📅 Week ${isoWeek(weekStart)} (${weekRangeText()})`];
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
     const list = sortItems(data[keyOf(d)] || []);
