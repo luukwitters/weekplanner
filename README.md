@@ -4,6 +4,24 @@ Een simpele weekplanner als web-app (PWA). Werkt offline en kan op het Android-s
 gezet worden. Alles wordt alleen op het toestel zelf opgeslagen (localStorage), er is dus
 geen account en geen server nodig.
 
+## Functies
+
+- Weekoverzicht ma–zo plus een lijst "Deze week" voor klusjes zonder vaste dag
+- Herhalende taken (elke week op dezelfde dag, of elke week in "Deze week")
+- Geschatte duur per taak, met totalen per dag en "nog X te gaan" voor de week
+- Kopie van een taak maken, of alle taken van vorige week overnemen
+- Notities per week en per taak
+- Backup maken (delen als bestand of downloaden) en terugzetten via het menu (⋯)
+- Week delen als tekst
+
+## Lokaal testen
+
+```powershell
+npx --yes http-server@14.1.1 . -p 8130 -c-1
+```
+
+Open daarna http://localhost:8130/.
+
 ## Bestanden
 
 | Bestand | Wat |

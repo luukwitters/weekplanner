@@ -25,6 +25,7 @@
     --accent-soft: #e1f0e8;
     --accent-ink: #2f6e52;
     --done: #9fb0a8;
+    --danger: #c2414f;
     --shadow: 0 2px 10px rgb(30 60 45 / .07);
     --font: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color-scheme: light;
@@ -42,6 +43,7 @@
       --accent-soft: #21362b;
       --accent-ink: #8fd3b0;
       --done: #5e6f66;
+      --danger: #ef7a86;
       --shadow: none;
       color-scheme: dark;
     }
@@ -55,6 +57,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
 
   /* Bovenbalk met weeknavigatie (blijft staan bij scrollen) */
   header {
@@ -66,8 +69,8 @@
   .week-label { flex: 1; min-width: 0; text-align: center; font-weight: 700; font-size: .9rem; color: var(--muted); }
   .week-label b { color: var(--ink); font-weight: 800; }
   .icon-btn {
-    width: 40px; height: 40px; border-radius: 50%; border: 0;
-    background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 1.15rem;
+    flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 1.15rem; font-weight: 800;
   }
   .today-btn {
     height: 34px; padding: 0 14px; border-radius: 99px; border: 0;
@@ -91,20 +94,28 @@
     display: flex; flex-direction: column; gap: 12px;
   }
 
-  .day {
+  .card {
     background: var(--card); border-radius: 22px; box-shadow: var(--shadow);
     padding: 14px 16px 6px;
     border: 1px solid transparent;
   }
   .day.is-today { border: 2px solid var(--accent); padding: 13px 15px 5px; }
   .day.is-past { opacity: .72; }
-  .day-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
-  .day-name { font-weight: 800; text-transform: capitalize; }
-  .day-date { color: var(--muted); font-size: .9rem; font-weight: 600; }
+  .card-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
+  .card-title { font-weight: 800; text-transform: capitalize; }
+  .card-sub { color: var(--muted); font-size: .9rem; font-weight: 600; }
+  .head-right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
   .today-tag {
-    margin-left: auto; font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
     color: var(--accent-ink); background: var(--accent-soft); padding: 3px 10px; border-radius: 99px;
   }
+  .chip {
+    font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+    background: var(--accent-soft); color: var(--accent-ink); font-variant-numeric: tabular-nums;
+  }
+  .weekly { background: var(--card); }
+  .weekly .card-title { text-transform: none; }
+  .hint { margin: 0 0 4px; color: var(--muted); font-size: .85rem; }
 
   ul { list-style: none; margin: 0; padding: 0; }
   li.item {
@@ -122,57 +133,95 @@
   .item.done .check { background: var(--accent); border-color: var(--accent); }
   .item.just-done .check { animation: pop .3s ease-out; }
   @keyframes pop { 50% { transform: scale(1.25); } }
+  @media (prefers-reduced-motion: reduce) { .item.just-done .check { animation: none; } }
   .item-body {
     flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0;
-    display: flex; gap: 8px; align-items: baseline;
+    display: flex; gap: 8px; align-items: center;
   }
+  .item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .item-line { display: flex; gap: 8px; align-items: baseline; }
   .item-time { flex: none; font-variant-numeric: tabular-nums; color: var(--accent-ink); font-weight: 800; font-size: .9rem; }
   .item-text { min-width: 0; overflow-wrap: anywhere; }
+  .item-note { color: var(--muted); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-meta { flex: none; display: flex; gap: 6px; align-items: center; }
+  .rep { color: var(--muted); font-size: .9rem; }
   .item.done .item-text, .item.done .item-time { color: var(--done); text-decoration: line-through; }
+  .item.done .chip { opacity: .55; }
 
   .add {
     width: 100%; margin-top: 2px; padding: 10px 0; border: 0; background: none;
     color: var(--muted); text-align: left; font-size: .95rem; font-weight: 700; border-radius: 10px;
   }
   .add:hover, .add:focus-visible { color: var(--accent-ink); }
-  .empty { margin: 0; padding: 4px 0 2px; color: var(--muted); font-size: .9rem; }
 
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Notities voor de week */
+  details.notes { padding: 0; }
+  details.notes summary {
+    list-style: none; cursor: pointer; padding: 14px 16px; display: flex; gap: 8px; align-items: baseline;
+  }
+  details.notes summary::-webkit-details-marker { display: none; }
+  details.notes summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+  details.notes[open] summary::after { content: "▴"; }
+  .notes-preview { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  details.notes[open] .notes-preview { display: none; }
+  details.notes textarea { display: block; width: calc(100% - 32px); margin: 0 16px 16px; }
 
-  /* Bewerkvenster (bottom sheet) */
-  dialog {
-    border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 640px;
-    background: var(--card); color: var(--ink);
-    border-radius: 20px 20px 0 0;
-  }
-  dialog::backdrop { background: rgb(10 12 25 / .45); }
-  dialog[open] { animation: up .18s ease-out; }
-  @keyframes up { from { transform: translateY(30px); opacity: .6; } }
-  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
-  form.sheet {
-    padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(16px, env(safe-area-inset-left, 0px));
-    display: flex; flex-direction: column; gap: 12px;
-  }
-  .sheet h2 { margin: 0; font-size: 1.05rem; }
-  .sheet label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
-  .sheet input, .sheet select {
+  textarea, .sheet input, .sheet select {
     font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg);
     border: 1px solid var(--line); border-radius: 12px; padding: 12px;
   }
+  textarea { resize: vertical; min-height: 90px; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Onderin openschuivende vensters */
+  dialog {
+    border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 640px; max-height: 92vh;
+    background: var(--card); color: var(--ink);
+    border-radius: 22px 22px 0 0;
+  }
+  dialog::backdrop { background: rgb(10 20 15 / .45); }
+  dialog[open] { animation: up .18s ease-out; }
+  @keyframes up { from { transform: translateY(30px); opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+  .sheet {
+    padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(16px, env(safe-area-inset-left, 0px));
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .sheet h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+  .sheet label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); font-weight: 700; }
+  .sheet label.check-row { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: .95rem; }
+  .check-row input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
   .row { display: flex; gap: 10px; }
   .row > label { flex: 1; min-width: 0; }
-  .actions { display: flex; gap: 10px; margin-top: 4px; }
-  .btn { flex: 1; height: 50px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 800; }
+  .actions { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+  .btn { flex: 1; min-height: 50px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 800; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .btn.danger { flex: none; padding: 0 18px; color: #c2414f; }
-  .btn.danger[hidden] { display: none; }
+  .btn.danger { color: var(--danger); }
+  .btn.small { flex: none; }
+  .confirm { background: var(--bg); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .confirm p { margin: 0; font-weight: 600; }
+
+  /* Menu */
+  .menu-list { display: flex; flex-direction: column; gap: 8px; }
+  .menu-item {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+    padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card);
+  }
+  .menu-item b { font-weight: 800; }
+  .menu-item span { color: var(--muted); font-size: .85rem; }
+  .menu-label { margin: 6px 0 0; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .warn { color: var(--danger) !important; }
 
   .toast {
     position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%);
-    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem;
-    opacity: 0; pointer-events: none; transition: opacity .2s;
+    background: var(--ink); color: var(--bg); padding: 8px 8px 8px 16px; border-radius: 14px; font-size: .9rem; font-weight: 700;
+    display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20;
   }
-  .toast.show { opacity: 1; }
+  .toast.show { opacity: 1; pointer-events: auto; }
+  .toast button { border: 0; background: none; color: var(--accent-soft); font-weight: 800; padding: 6px 8px; }
+  .toast:not(.has-action) { padding-right: 16px; }
 </style>
 </head>
 <body>
@@ -189,7 +238,7 @@
   <div class="hero-top">
     <h1>Huishouden</h1>
     <button class="today-btn" id="toToday">Naar vandaag</button>
-    <button class="icon-btn" id="share" aria-label="Week delen">⇪</button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
   </div>
   <div class="progress"><i id="progressBar"></i></div>
   <p class="progress-text" id="progressText"></p>
@@ -197,54 +246,145 @@
 
 <main id="days"></main>
 
+<!-- Taak toevoegen / bewerken -->
 <dialog id="editor">
-  <form class="sheet" id="form" method="dialog">
+  <form class="sheet" id="form">
     <h2 id="sheetTitle">Nieuw</h2>
     <label>Wat?
-      <input id="fText" type="text" autocomplete="off" placeholder="Bijv. sporten, boodschappen, etentje" required>
+      <input id="fText" type="text" autocomplete="off" placeholder="Bijv. stofzuigen, was draaien" required>
     </label>
     <div class="row">
-      <label>Dag
+      <label>Wanneer
         <select id="fDay"></select>
       </label>
-      <label>Tijd (optioneel)
+      <label id="fTimeWrap">Tijd
         <input id="fTime" type="time">
       </label>
     </div>
-    <div class="actions">
-      <button type="button" class="btn danger" id="fDelete">Verwijder</button>
-      <button type="button" class="btn" id="fCancel">Annuleer</button>
+    <label>Hoe lang ongeveer?
+      <select id="fMins">
+        <option value="0">Weet ik niet</option>
+        <option value="5">5 minuten</option>
+        <option value="10">10 minuten</option>
+        <option value="15">15 minuten</option>
+        <option value="20">20 minuten</option>
+        <option value="30">30 minuten</option>
+        <option value="45">45 minuten</option>
+        <option value="60">1 uur</option>
+        <option value="90">1,5 uur</option>
+        <option value="120">2 uur</option>
+        <option value="180">3 uur</option>
+      </select>
+    </label>
+    <label>Notitie
+      <textarea id="fNote" rows="2" placeholder="Bijv. ook onder het bed"></textarea>
+    </label>
+    <label class="check-row"><input type="checkbox" id="fRepeat"> Elke week herhalen</label>
+
+    <div class="confirm" id="delConfirm" hidden>
+      <p>Dit is een terugkerende taak. Wat wil je verwijderen?</p>
+      <div class="actions">
+        <button type="button" class="btn" id="delOnce">Alleen deze week</button>
+        <button type="button" class="btn danger" id="delAll">Ook voortaan</button>
+      </div>
+    </div>
+
+    <div class="actions" id="editActions">
+      <button type="button" class="btn danger small" id="fDelete">Verwijder</button>
+      <button type="button" class="btn small" id="fCopy">Kopie</button>
       <button type="submit" class="btn primary" id="fSave">Opslaan</button>
     </div>
   </form>
 </dialog>
 
-<div class="toast" id="toast" role="status"></div>
+<!-- Menu -->
+<dialog id="menu">
+  <div class="sheet">
+    <h2>Menu</h2>
+    <div class="menu-list" id="menuMain">
+      <button class="menu-item" id="mShare"><b>Week delen</b><span>Stuur de planning als tekst, bijv. via WhatsApp</span></button>
+      <button class="menu-item" id="mCopyWeek"><b>Vorige week kopiëren</b><span>Neem de taken van vorige week over in deze week</span></button>
+      <p class="menu-label">Backup</p>
+      <button class="menu-item" id="mBackup"><b>Backup maken</b><span id="lastBackup">Nog nooit een backup gemaakt</span></button>
+      <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="confirm" id="restoreConfirm" hidden>
+      <p id="restoreText"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="restoreCancel">Annuleer</button>
+        <button type="button" class="btn primary" id="restoreGo">Terugzetten</button>
+      </div>
+    </div>
+    <button class="btn" id="menuClose">Sluiten</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button id="toastBtn" hidden></button></div>
 
 <script>
-// ---------- Opslag (alleen op dit toestel) ----------
-// Alles staat in localStorage als { "2026-12-07": [ {id, text, time, done}, ... ], ... }
-const KEY = "weekplanner.v1";
-let data = {};
-try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { data = {}; }
+// =====================================================================
+// Opslag (alleen op dit toestel, in localStorage)
+//
+// data = {
+//   version: 2,
+//   days:      { "2026-12-07": [item, ...] },   // taken op een vaste dag
+//   weekly:    { "<maandag>": [item, ...] },     // "Deze week": taken zonder vaste dag
+//   notes:     { "<maandag>": "tekst" },         // notities per week
+//   templates: [ {id, text, time, mins, note, weekday} ], // herhalende taken (weekday 0=ma..6=zo, null = deze week)
+//   seeded:    { "<maandag>": [templateId, ...] }, // welke herhalingen al in die week zijn gezet
+//   lastBackup: "ISO-datum" | null
+// }
+// item = { id, text, time, mins, note, done, tpl? }
+// =====================================================================
+const KEY = "weekplanner.v2";
+const OLD_KEY = "weekplanner.v1";
+
+function emptyData() {
+  return { version: 2, days: {}, weekly: {}, notes: {}, templates: [], seeded: {}, lastBackup: null };
+}
+function normalize(d) {
+  const e = emptyData();
+  return { ...e, ...d, version: 2 };
+}
+function load() {
+  try {
+    const v2 = localStorage.getItem(KEY);
+    if (v2) return normalize(JSON.parse(v2));
+    const v1 = localStorage.getItem(OLD_KEY);        // oude versie: alleen { datum: [items] }
+    if (v1) { const d = emptyData(); d.days = JSON.parse(v1) || {}; return d; }
+  } catch {}
+  return emptyData();
+}
+let data = load();
+
 function save() {
+  // Lege lijsten opruimen zodat het bestand klein blijft.
+  for (const k in data.days) if (!data.days[k].length) delete data.days[k];
+  for (const k in data.weekly) if (!data.weekly[k].length) delete data.weekly[k];
+  for (const k in data.notes) if (!data.notes[k].trim()) delete data.notes[k];
   try { localStorage.setItem(KEY, JSON.stringify(data)); }
   catch { toast("Opslaan lukt niet op dit toestel"); }
 }
-// Vraag de browser om de gegevens niet zomaar op te ruimen.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-// ---------- Datumhulpjes ----------
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// =====================================================================
+// Datumhulpjes
+// =====================================================================
 const DAYS = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const pad = n => String(n).padStart(2, "0");
 const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
 function mondayOf(d) {
   const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   r.setDate(r.getDate() - ((r.getDay() + 6) % 7));
   return r;
 }
+const weekdayOf = d => (d.getDay() + 6) % 7; // 0 = maandag
 function isoWeek(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const day = t.getUTCDay() || 7;
@@ -253,180 +393,371 @@ function isoWeek(d) {
   return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
 }
 const fmt = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-
-// ---------- Weergave ----------
-let weekStart = mondayOf(new Date());
-const $ = id => document.getElementById(id);
-
-function sortItems(list) {
-  // Eerst dingen zonder tijd, daarna op tijd.
-  return [...list].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+const cap = s => s[0].toUpperCase() + s.slice(1);
+function fmtMins(m) {
+  if (!m) return "";
+  if (m < 60) return `${m} m`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} u ${r} m` : `${h} u`;
 }
 
+// =====================================================================
+// Locaties: een taak staat op een dag of in de "Deze week"-lijst
+// loc = { type: "day", key: "2026-12-02" } of { type: "week", key: "<maandag>" }
+// =====================================================================
+function listFor(loc) {
+  const store = loc.type === "day" ? data.days : data.weekly;
+  return (store[loc.key] ||= []);
+}
+const weekKeyOf = loc => loc.type === "week" ? loc.key : keyOf(mondayOf(parseKey(loc.key)));
+function locFromSelect(value) {
+  return value === "week" ? { type: "week", key: keyOf(weekStart) } : { type: "day", key: value };
+}
+function removeFrom(loc, item) {
+  const list = listFor(loc);
+  const i = list.indexOf(item);
+  if (i >= 0) list.splice(i, 1);
+  return i;
+}
+
+// =====================================================================
+// Herhalende taken
+// Een template wordt per week één keer als echte taak neergezet ("seeded"),
+// alleen voor deze week en toekomstige weken. Daarna is het een gewone taak.
+// =====================================================================
+function seedWeek(monday) {
+  const wk = keyOf(monday);
+  if (wk < keyOf(mondayOf(new Date()))) return; // geen herhalingen in het verleden
+  const done = (data.seeded[wk] ||= []);
+  let changed = false;
+  for (const t of data.templates) {
+    if (done.includes(t.id)) continue;
+    const loc = t.weekday === null ? { type: "week", key: wk } : { type: "day", key: keyOf(addDays(monday, t.weekday)) };
+    listFor(loc).push({ id: uid(), text: t.text, time: t.time || "", mins: t.mins || 0, note: t.note || "", done: false, tpl: t.id });
+    done.push(t.id);
+    changed = true;
+  }
+  if (changed) save();
+}
+
+// Haal nog-niet-afgevinkte kopieën van een template weg uit weken ná `afterWeek`,
+// zodat ze opnieuw (met de nieuwe gegevens) worden neergezet of wegblijven.
+function clearFutureCopies(tplId, afterWeek) {
+  for (const k in data.days) {
+    if (keyOf(mondayOf(parseKey(k))) <= afterWeek) continue;
+    data.days[k] = data.days[k].filter(it => it.tpl !== tplId || it.done);
+  }
+  for (const k in data.weekly) {
+    if (k <= afterWeek) continue;
+    data.weekly[k] = data.weekly[k].filter(it => it.tpl !== tplId || it.done);
+  }
+  for (const k in data.seeded) {
+    if (k > afterWeek) data.seeded[k] = data.seeded[k].filter(id => id !== tplId);
+  }
+}
+function stopRepeating(item, loc) {
+  data.templates = data.templates.filter(t => t.id !== item.tpl);
+  clearFutureCopies(item.tpl, weekKeyOf(loc));
+  delete item.tpl;
+}
+
+// =====================================================================
+// Weergave
+// =====================================================================
+let weekStart = mondayOf(new Date());
 let justDone = null;
-function weekRangeText() {
-  const end = addDays(weekStart, 6);
-  return `${fmt(weekStart)} – ${fmt(end)}`;
+const $ = id => document.getElementById(id);
+
+const sortItems = list => [...list].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+const sumMins = list => list.reduce((s, it) => s + (it.done ? 0 : (it.mins || 0)), 0);
+function weekRangeText() { return `${fmt(weekStart)} – ${fmt(addDays(weekStart, 6))}`; }
+function weekItems() {
+  const all = [...(data.weekly[keyOf(weekStart)] || [])];
+  for (let i = 0; i < 7; i++) all.push(...(data.days[keyOf(addDays(weekStart, i))] || []));
+  return all;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function renderItem(it, loc) {
+  const li = el("li", "item" + (it.done ? " done" : "") + (it === justDone ? " just-done" : ""));
+  const check = el("button", "check", it.done ? "✓" : "");
+  check.setAttribute("aria-label", it.done ? "Markeer als niet gedaan" : "Markeer als gedaan");
+  check.onclick = () => {
+    it.done = !it.done;
+    justDone = it.done ? it : null; // kort "pop"-effect bij afvinken
+    save(); render(); justDone = null;
+  };
+
+  const body = el("button", "item-body");
+  const main = el("span", "item-main");
+  const line = el("span", "item-line");
+  if (it.time && loc.type === "day") line.append(el("span", "item-time", it.time));
+  line.append(el("span", "item-text", it.text));
+  main.append(line);
+  if (it.note) main.append(el("span", "item-note", it.note));
+  body.append(main);
+
+  const meta = el("span", "item-meta");
+  if (it.tpl) { const r = el("span", "rep", "↻"); r.title = "Herhaalt elke week"; meta.append(r); }
+  if (it.mins) meta.append(el("span", "chip", fmtMins(it.mins)));
+  if (meta.childNodes.length) body.append(meta);
+
+  body.onclick = () => openEditor(loc, it);
+  li.append(check, body);
+  return li;
+}
+
+function cardHead(title, sub, extras) {
+  const head = el("div", "card-head");
+  head.append(el("span", "card-title", title));
+  if (sub) head.append(el("span", "card-sub", sub));
+  const right = el("span", "head-right");
+  for (const x of extras) if (x) right.append(x);
+  head.append(right);
+  return head;
 }
 
 function render() {
+  seedWeek(weekStart);
+  const wk = keyOf(weekStart);
   const todayKey = keyOf(new Date());
+
+  // Kop
   const label = $("weekLabel");
-  label.replaceChildren();
-  const b = document.createElement("b");
-  b.textContent = `Week ${isoWeek(weekStart)}`;
-  label.append(b, ` · ${weekRangeText()}`);
-  $("toToday").hidden = keyOf(mondayOf(new Date())) === keyOf(weekStart);
+  label.replaceChildren(el("b", "", `Week ${isoWeek(weekStart)}`), ` · ${weekRangeText()}`);
+  $("toToday").hidden = keyOf(mondayOf(new Date())) === wk;
 
   // Voortgang van de hele week
-  let total = 0, done = 0;
-  for (let i = 0; i < 7; i++) for (const it of data[keyOf(addDays(weekStart, i))] || []) { total++; if (it.done) done++; }
-  $("progressBar").style.width = total ? `${Math.round(done / total * 100)}%` : "0";
-  $("progressText").textContent = total === 0 ? "Nog niks gepland deze week"
-    : done === total ? `Alles klaar! ${done} van ${total} 🎉` : `${done} van ${total} klaar`;
+  const all = weekItems();
+  const done = all.filter(it => it.done).length;
+  const left = sumMins(all);
+  $("progressBar").style.width = all.length ? `${Math.round(done / all.length * 100)}%` : "0";
+  $("progressText").textContent = all.length === 0 ? "Nog niks gepland deze week"
+    : done === all.length ? `Alles klaar! ${done} van ${all.length} 🎉`
+    : `${done} van ${all.length} klaar` + (left ? ` · nog ${fmtMins(left)}` : "");
 
   const main = $("days");
   main.replaceChildren();
+
+  // Notities voor deze week
+  const note = data.notes[wk] || "";
+  const det = el("details", "card notes");
+  const sum = el("summary");
+  sum.append(el("span", "card-title", "Notities"), el("span", "notes-preview", note ? note.split("\n")[0] : "Boodschappen, afspraken, ..."));
+  const ta = el("textarea");
+  ta.id = "weekNote";
+  ta.placeholder = "Alles wat je deze week wilt onthouden";
+  ta.value = note;
+  let noteTimer;
+  ta.oninput = () => {
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { data.notes[wk] = ta.value; save(); }, 400);
+  };
+  ta.onblur = () => { clearTimeout(noteTimer); data.notes[wk] = ta.value; save(); };
+  det.append(sum, ta);
+  main.append(det);
+
+  // Deze week (zonder vaste dag)
+  const wloc = { type: "week", key: wk };
+  const wlist = data.weekly[wk] || [];
+  const wsec = el("section", "card weekly");
+  const wmins = sumMins(wlist);
+  wsec.append(cardHead("Deze week", "", [wmins ? el("span", "chip", fmtMins(wmins)) : null]));
+  if (!wlist.length) wsec.append(el("p", "hint", "Klusjes die deze week moeten, maar niet op een vaste dag."));
+  const wul = el("ul");
+  for (const it of wlist) wul.append(renderItem(it, wloc));
+  wsec.append(wul);
+  const wadd = el("button", "add", "+ Toevoegen");
+  wadd.onclick = () => openEditor(wloc, null);
+  wsec.append(wadd);
+  main.append(wsec);
+
+  // De zeven dagen
   for (let i = 0; i < 7; i++) {
     const date = addDays(weekStart, i);
     const k = keyOf(date);
-    const sec = document.createElement("section");
-    sec.className = "day" + (k === todayKey ? " is-today" : k < todayKey ? " is-past" : "");
+    const loc = { type: "day", key: k };
+    const list = data.days[k] || [];
+    const sec = el("section", "card day" + (k === todayKey ? " is-today" : k < todayKey ? " is-past" : ""));
     sec.id = "d-" + k;
-
-    const head = document.createElement("div");
-    head.className = "day-head";
-    head.innerHTML = `<span class="day-name"></span><span class="day-date"></span>`;
-    head.children[0].textContent = DAYS[i];
-    head.children[1].textContent = fmt(date);
-    if (k === todayKey) {
-      const tag = document.createElement("span");
-      tag.className = "today-tag"; tag.textContent = "Vandaag";
-      head.append(tag);
-    }
-    sec.append(head);
-
-    const ul = document.createElement("ul");
-    for (const it of sortItems(data[k] || [])) {
-      const li = document.createElement("li");
-      li.className = "item" + (it.done ? " done" : "") + (it === justDone ? " just-done" : "");
-      const check = document.createElement("button");
-      check.className = "check";
-      check.setAttribute("aria-label", it.done ? "Markeer als niet gedaan" : "Markeer als gedaan");
-      check.textContent = it.done ? "✓" : "";
-      check.onclick = () => {
-        it.done = !it.done;
-        justDone = it.done ? it : null; // kort "pop"-effect bij afvinken
-        save(); render(); justDone = null;
-      };
-      const body = document.createElement("button");
-      body.className = "item-body";
-      if (it.time) {
-        const t = document.createElement("span");
-        t.className = "item-time"; t.textContent = it.time;
-        body.append(t);
-      }
-      const tx = document.createElement("span");
-      tx.className = "item-text"; tx.textContent = it.text;
-      body.append(tx);
-      body.onclick = () => openEditor(k, it);
-      li.append(check, body);
-      ul.append(li);
-    }
+    const mins = sumMins(list);
+    sec.append(cardHead(DAYS[i], fmt(date), [
+      mins ? el("span", "chip", fmtMins(mins)) : null,
+      k === todayKey ? el("span", "today-tag", "Vandaag") : null,
+    ]));
+    const ul = el("ul");
+    for (const it of sortItems(list)) ul.append(renderItem(it, loc));
     sec.append(ul);
-
-    const add = document.createElement("button");
-    add.className = "add";
-    add.textContent = "+ Toevoegen";
-    add.onclick = () => openEditor(k, null);
+    const add = el("button", "add", "+ Toevoegen");
+    add.onclick = () => openEditor(loc, null);
     sec.append(add);
     main.append(sec);
   }
 }
 
-// ---------- Toevoegen / bewerken ----------
-let editing = null; // { dayKey, item|null }
+// =====================================================================
+// Toevoegen / bewerken
+// =====================================================================
+let editing = null; // { loc, item|null }
 
-function openEditor(dayKey, item) {
-  editing = { dayKey, item };
-  $("sheetTitle").textContent = item ? "Bewerken" : "Nieuw";
-  $("fText").value = item ? item.text : "";
-  $("fTime").value = item ? (item.time || "") : "";
+function fillDaySelect(selected) {
   const sel = $("fDay");
   sel.replaceChildren();
+  const w = el("option", "", "Deze week (geen vaste dag)");
+  w.value = "week";
+  sel.append(w);
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
-    const o = document.createElement("option");
+    const o = el("option", "", `${cap(DAYS[i])} ${fmt(d)}`);
     o.value = keyOf(d);
-    o.textContent = `${DAYS[i]} ${fmt(d)}`;
     sel.append(o);
   }
-  sel.value = dayKey;
+  sel.value = selected;
+}
+function syncTimeField() { $("fTimeWrap").hidden = $("fDay").value === "week"; }
+$("fDay").onchange = syncTimeField;
+
+function openEditor(loc, item) {
+  editing = { loc, item };
+  $("sheetTitle").textContent = item ? "Bewerken" : "Nieuwe taak";
+  $("fText").value = item ? item.text : "";
+  $("fTime").value = item ? (item.time || "") : "";
+  $("fMins").value = String(item ? (item.mins || 0) : 0);
+  $("fNote").value = item ? (item.note || "") : "";
+  $("fRepeat").checked = !!(item && item.tpl);
+  fillDaySelect(loc.type === "week" ? "week" : loc.key);
+  syncTimeField();
   $("fDelete").hidden = !item;
+  $("fCopy").hidden = !item;
+  $("delConfirm").hidden = true;
+  $("editActions").hidden = false;
   $("editor").showModal();
   if (!item) setTimeout(() => $("fText").focus(), 50);
 }
 
-function removeItem(dayKey, item) {
-  data[dayKey] = (data[dayKey] || []).filter(x => x !== item);
-  if (!data[dayKey].length) delete data[dayKey];
+function readForm() {
+  const loc = locFromSelect($("fDay").value);
+  return {
+    loc,
+    fields: {
+      text: $("fText").value.trim(),
+      time: loc.type === "day" ? $("fTime").value : "",
+      mins: Number($("fMins").value) || 0,
+      note: $("fNote").value.trim(),
+    },
+    repeat: $("fRepeat").checked,
+  };
+}
+
+function makeTemplate(item, loc) {
+  const t = {
+    id: uid(), text: item.text, time: item.time, mins: item.mins, note: item.note,
+    weekday: loc.type === "week" ? null : weekdayOf(parseKey(loc.key)),
+  };
+  data.templates.push(t);
+  item.tpl = t.id;
+  (data.seeded[weekKeyOf(loc)] ||= []).push(t.id); // deze week heeft hem al
 }
 
 $("form").addEventListener("submit", e => {
   e.preventDefault();
-  const text = $("fText").value.trim();
-  if (!text) return;
-  const time = $("fTime").value;
-  const day = $("fDay").value;
-  const { dayKey, item } = editing;
+  const { loc, fields, repeat } = readForm();
+  if (!fields.text) return;
+  let { item, loc: oldLoc } = editing;
+
   if (item) {
-    item.text = text; item.time = time;
-    if (day !== dayKey) { removeItem(dayKey, item); (data[day] ||= []).push(item); }
+    Object.assign(item, fields);
+    if (loc.type !== oldLoc.type || loc.key !== oldLoc.key) { removeFrom(oldLoc, item); listFor(loc).push(item); }
   } else {
-    (data[day] ||= []).push({ id: Date.now().toString(36), text, time, done: false });
+    item = { id: uid(), ...fields, done: false };
+    listFor(loc).push(item);
   }
+
+  if (repeat && !item.tpl) {
+    makeTemplate(item, loc);
+  } else if (repeat && item.tpl) {
+    // Template bijwerken; komende weken krijgen de nieuwe versie.
+    const t = data.templates.find(t => t.id === item.tpl);
+    if (t) {
+      Object.assign(t, { text: item.text, time: item.time, mins: item.mins, note: item.note,
+        weekday: loc.type === "week" ? null : weekdayOf(parseKey(loc.key)) });
+      clearFutureCopies(t.id, weekKeyOf(loc));
+    } else {
+      makeTemplate(item, loc);
+    }
+  } else if (!repeat && item.tpl) {
+    stopRepeating(item, loc);
+  }
+
   save(); render();
   $("editor").close();
 });
-$("fCancel").onclick = () => $("editor").close();
-$("fDelete").onclick = () => {
-  removeItem(editing.dayKey, editing.item);
+
+// Kopie maken: de ingevulde gegevens als nieuwe taak opslaan, origineel blijft staan.
+$("fCopy").onclick = () => {
+  const { loc, fields } = readForm();
+  if (!fields.text) return;
+  listFor(loc).push({ id: uid(), ...fields, done: false });
   save(); render();
   $("editor").close();
-  toast("Verwijderd");
+  toast(loc.type === "week" ? "Kopie gezet bij Deze week" : `Kopie gezet op ${DAYS[weekdayOf(parseKey(loc.key))]}`);
 };
-// Tik op de donkere achtergrond sluit het venster.
-$("editor").addEventListener("click", e => { if (e.target === $("editor")) $("editor").close(); });
 
-// ---------- Navigatie ----------
-$("prev").onclick = () => { weekStart = addDays(weekStart, -7); render(); scrollTo(0, 0); };
-$("next").onclick = () => { weekStart = addDays(weekStart, 7); render(); scrollTo(0, 0); };
-$("toToday").onclick = () => { weekStart = mondayOf(new Date()); render(); scrollToToday(); };
-
-// Vegen naar links/rechts wisselt van week.
-let sx = null, sy = null;
-$("days").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-$("days").addEventListener("touchend", e => {
-  if (sx === null) return;
-  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-  sx = null;
-  if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) (dx < 0 ? $("next") : $("prev")).click();
-});
-
-function scrollToToday() {
-  const el = document.querySelector(".day.is-today");
-  if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+function deleteItem(alsoFuture) {
+  const { loc, item } = editing;
+  if (alsoFuture && item.tpl) stopRepeating(item, loc);
+  const index = removeFrom(loc, item);
+  save(); render();
+  $("editor").close();
+  toast("Verwijderd", "Ongedaan maken", () => {
+    const list = listFor(loc);
+    list.splice(Math.min(index, list.length), 0, item);
+    save(); render();
+  });
 }
+$("fDelete").onclick = () => {
+  if (editing.item.tpl) { $("delConfirm").hidden = false; $("editActions").hidden = true; return; }
+  deleteItem(false);
+};
+$("delOnce").onclick = () => deleteItem(false);
+$("delAll").onclick = () => deleteItem(true);
 
-// ---------- Week delen als tekst (WhatsApp e.d.) ----------
-$("share").onclick = async () => {
+// Tik op de donkere achtergrond sluit een venster.
+for (const d of [$("editor"), $("menu")]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+
+// =====================================================================
+// Menu: delen, vorige week kopiëren, backup
+// =====================================================================
+function openMenu() {
+  $("menuMain").hidden = false;
+  $("restoreConfirm").hidden = true;
+  $("lastBackup").textContent = data.lastBackup
+    ? `Laatste backup: ${new Date(data.lastBackup).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}`
+    : "Nog nooit een backup gemaakt";
+  $("lastBackup").classList.toggle("warn", !data.lastBackup || Date.now() - new Date(data.lastBackup) > 14 * 86400000);
+  $("menu").showModal();
+}
+$("menuBtn").onclick = openMenu;
+$("menuClose").onclick = () => $("menu").close();
+
+// Week delen als tekst
+$("mShare").onclick = async () => {
   const lines = [`📅 Week ${isoWeek(weekStart)} (${weekRangeText()})`];
+  const line = it => `${it.done ? "✓" : "•"} ${it.time ? it.time + " " : ""}${it.text}${it.mins ? ` (${fmtMins(it.mins)})` : ""}`;
+  const wlist = data.weekly[keyOf(weekStart)] || [];
+  if (wlist.length) { lines.push("", "Deze week"); for (const it of wlist) lines.push(line(it)); }
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
-    const list = sortItems(data[keyOf(d)] || []);
+    const list = sortItems(data.days[keyOf(d)] || []);
     if (!list.length) continue;
-    lines.push("", `${DAYS[i][0].toUpperCase() + DAYS[i].slice(1)} ${fmt(d)}`);
-    for (const it of list) lines.push(`${it.done ? "✓" : "•"} ${it.time ? it.time + " " : ""}${it.text}`);
+    lines.push("", `${cap(DAYS[i])} ${fmt(d)}`);
+    for (const it of list) lines.push(line(it));
   }
   if (lines.length === 1) lines.push("", "Nog niks gepland.");
   const text = lines.join("\n");
@@ -435,21 +766,125 @@ $("share").onclick = async () => {
     await navigator.clipboard.writeText(text);
     toast("Week gekopieerd");
   } catch (err) {
-    if (err && err.name === "AbortError") return;
-    toast("Delen lukte niet");
+    if (err && err.name !== "AbortError") toast("Delen lukte niet");
   }
 };
 
+// Vorige week kopiëren (herhalende taken staan er al vanzelf)
+$("mCopyWeek").onclick = () => {
+  const prev = addDays(weekStart, -7);
+  const fresh = it => ({ id: uid(), text: it.text, time: it.time || "", mins: it.mins || 0, note: it.note || "", done: false });
+  let n = 0;
+  const copy = (from, toLoc) => {
+    const target = listFor(toLoc);
+    for (const it of from) {
+      if (it.tpl) continue;
+      if (target.some(x => x.text === it.text)) continue; // niet dubbel
+      target.push(fresh(it)); n++;
+    }
+  };
+  copy(data.weekly[keyOf(prev)] || [], { type: "week", key: keyOf(weekStart) });
+  for (let i = 0; i < 7; i++) copy(data.days[keyOf(addDays(prev, i))] || [], { type: "day", key: keyOf(addDays(weekStart, i)) });
+  save(); render();
+  $("menu").close();
+  toast(n ? `${n} ${n === 1 ? "taak" : "taken"} gekopieerd` : "Niks nieuws om te kopiëren");
+};
+
+// Backup maken: als bestand delen (WhatsApp, mail, Drive) of downloaden
+$("mBackup").onclick = async () => {
+  const stamp = new Date();
+  const payload = JSON.stringify({ ...data, app: "weekplanner", exportedAt: stamp.toISOString() }, null, 1);
+  const name = `weekplanner-backup-${keyOf(stamp)}.json`;
+  const file = new File([payload], name, { type: "application/json" });
+  const markDone = () => { data.lastBackup = stamp.toISOString(); save(); $("menu").close(); };
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Weekplanner backup" });
+      markDone(); toast("Backup gedeeld"); return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  markDone(); toast("Backup gedownload");
+};
+
+// Backup terugzetten
+let pendingRestore = null;
+$("mRestore").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!obj || obj.app !== "weekplanner" || typeof obj.days !== "object") throw new Error("geen backup");
+    pendingRestore = obj;
+    const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "onbekende datum";
+    $("restoreText").textContent = `Backup van ${when} terugzetten? Alles wat nu in de app staat wordt vervangen.`;
+    $("menuMain").hidden = true;
+    $("restoreConfirm").hidden = false;
+  } catch {
+    toast("Dit is geen geldig backupbestand");
+  }
+};
+$("restoreCancel").onclick = () => { pendingRestore = null; $("menuMain").hidden = false; $("restoreConfirm").hidden = true; };
+$("restoreGo").onclick = () => {
+  const { app, exportedAt, ...rest } = pendingRestore;
+  data = normalize(rest);
+  pendingRestore = null;
+  save(); render();
+  $("menu").close();
+  toast("Backup teruggezet");
+};
+
+// =====================================================================
+// Navigatie
+// =====================================================================
+$("prev").onclick = () => { weekStart = addDays(weekStart, -7); render(); scrollTo(0, 0); };
+$("next").onclick = () => { weekStart = addDays(weekStart, 7); render(); scrollTo(0, 0); };
+$("toToday").onclick = () => { weekStart = mondayOf(new Date()); render(); scrollToToday(); };
+function scrollToToday() {
+  const t = document.querySelector(".day.is-today");
+  if (t) t.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+// Vegen naar links/rechts wisselt van week (niet in het notitieveld).
+let sx = null, sy = null;
+$("days").addEventListener("touchstart", e => {
+  if (e.target.closest("textarea")) { sx = null; return; }
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+}, { passive: true });
+$("days").addEventListener("touchend", e => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  sx = null;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) (dx < 0 ? $("next") : $("prev")).click();
+});
+
+// =====================================================================
+// Meldingen onderin (met optionele knop, bijv. "Ongedaan maken")
+// =====================================================================
 let toastTimer;
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg; t.classList.add("show");
+function toast(msg, actionLabel, action) {
+  const t = $("toast"), btn = $("toastBtn");
+  $("toastText").textContent = msg;
+  btn.hidden = !actionLabel;
+  t.classList.toggle("has-action", !!actionLabel);
+  if (actionLabel) {
+    btn.textContent = actionLabel;
+    btn.onclick = () => { action(); t.classList.remove("show"); };
+  }
+  t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  toastTimer = setTimeout(() => t.classList.remove("show"), actionLabel ? 5000 : 1800);
 }
 
 render();
-scrollToToday();
 
 // Offline werken + installeerbaar als app.
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
