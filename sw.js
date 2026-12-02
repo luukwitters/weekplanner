@@ -2,7 +2,7 @@
 // Netwerk eerst (zodat updates meteen binnenkomen), cache als terugval.
 // Versie ophogen bij elke release, zodat oude caches worden opgeruimd.
 // Het lettertype (Google Fonts) wordt via de fetch-handler hieronder ook gecachet, dus werkt offline.
-const CACHE = "weekplanner-v5";
+const CACHE = "weekplanner-v6";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

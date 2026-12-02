@@ -280,6 +280,18 @@
   .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .chips.grid { display: grid; grid-template-columns: repeat(6, 1fr); }
   .chips.grid button { justify-content: center; padding: 8px 0; font-variant-numeric: tabular-nums; }
+  .row > .field { flex: 1; min-width: 0; }
+  .picker {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+    font: inherit; font-size: 1rem; color: var(--ink); background: var(--bg); text-align: left;
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  }
+  .picker::after { content: "▾"; color: var(--muted); font-size: .85rem; }
+  .picker[aria-expanded="true"] { border-color: var(--accent); }
+  .picker[aria-expanded="true"]::after { content: "▴"; }
+  .chips.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .chips.grid4 button { justify-content: center; padding: 8px 0; }
+  .chips.grid4 button:first-child { grid-column: span 4; }
   .time-panel { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: 18px; padding: 12px; }
   .time-panel .chips button { background: var(--card); }
   .time-panel .chips button[aria-pressed="true"] { background: var(--accent); }
@@ -357,13 +369,15 @@
     <label>Wat?
       <input id="fText" type="text" autocomplete="off" placeholder="Bijv. stofzuigen, was draaien" required>
     </label>
-    <div class="field"><span class="field-label">Wanneer</span><div class="chips" id="cDay"></div></div>
-    <div class="field" id="fTimeWrap"><span class="field-label">Tijd</span>
-      <div class="chips" id="cTime"></div>
-      <div class="time-panel" id="timePanel" hidden>
-        <span class="field-label">Uur</span><div class="chips grid" id="cHour"></div>
-        <span class="field-label">Minuten</span><div class="chips" id="cMin"></div>
-      </div>
+    <button type="button" class="link-btn" id="saveChore" style="align-self:flex-start;margin-top:-6px">+ Bewaar als vast klusje</button>
+    <div class="row">
+      <div class="field"><span class="field-label">Wanneer</span><button type="button" class="picker" id="pDay"></button></div>
+      <div class="field" id="fTimeWrap"><span class="field-label">Tijd</span><button type="button" class="picker" id="pTime"></button></div>
+    </div>
+    <div class="time-panel" id="dayPanel" hidden><div class="chips grid4" id="cDay"></div></div>
+    <div class="time-panel" id="timePanel" hidden>
+      <div class="chips grid" id="cHour"></div>
+      <div class="chips" id="cMin"></div>
     </div>
     <div class="field"><span class="field-label">Hoe lang?</span><div class="chips" id="cMins"></div></div>
     <div class="field"><span class="field-label">Soort</span><div class="chips" id="cCat"></div></div>
@@ -396,6 +410,7 @@
     <div class="menu-list" id="menuMain">
       <button class="menu-item" id="mShare"><b>Week delen</b><span>Stuur de planning als tekst, bijv. via WhatsApp</span></button>
       <button class="menu-item" id="mCopyWeek"><b>Vorige week kopiëren</b><span>Neem de taken van vorige week over in deze week</span></button>
+      <button class="menu-item" id="mChores"><b>Vaste klusjes</b><span>De snelle keuzes bij een nieuwe taak aanpassen</span></button>
       <p class="menu-label">Instelling</p>
       <div class="menu-item"><b>Weergave</b><span>Automatisch volgt de instelling van je telefoon</span>
         <div class="seg" id="themeSeg" role="group" aria-label="Weergave">
@@ -411,6 +426,16 @@
       <button class="menu-item" id="mBackup"><b>Backup maken</b><span id="lastBackup">Nog nooit een backup gemaakt</span></button>
       <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="menu-list" id="choresView" hidden>
+      <p class="hint">Deze klusjes staan bovenaan als je een nieuwe taak maakt. Een nieuwe toevoegen kan hier, of bij een taak met "Bewaar als vast klusje" (dan gaan duur en soort mee).</p>
+      <form class="shop-add" id="choreForm" style="margin:0">
+        <input id="choreInput" placeholder="Nieuw vast klusje" autocomplete="off" enterkeyhint="done">
+        <button type="submit" aria-label="Vast klusje toevoegen">+</button>
+      </form>
+      <ul class="shop-list" id="choreList" style="margin:0"></ul>
+      <button class="link-btn" id="choresReset" style="align-self:flex-start">Startlijst terugzetten</button>
+      <button class="btn" id="choresBack">Terug</button>
     </div>
     <div class="confirm" id="restoreConfirm" hidden>
       <p id="restoreText"></p>
@@ -439,6 +464,7 @@
 //   seeded:    { "<maandag>": [templateId, ...] }, // welke herhalingen al in die week zijn gezet
 //   shopping:  [ {id, text, done} ],              // boodschappenlijst (niet per week)
 //   settings:  { maxDay: 120 },                   // minuten per dag waarboven het totaal oranje wordt
+//   chores:    [ {id, text, mins, cat} ],         // vaste klusjes voor "snel kiezen" (zelf aan te vullen)
 //   lastBackup: "ISO-datum" | null
 // }
 // item = { id, text, time, mins, note, cat, done, tpl? }
@@ -452,6 +478,7 @@ function emptyData() {
 function normalize(d) {
   const e = emptyData();
   const out = { ...e, ...d, version: 2, settings: { ...e.settings, ...(d.settings || {}) } };
+  if (!Array.isArray(out.chores)) out.chores = DEFAULT_CHORES.map(c => ({ id: uid(), ...c })); // startlijst
   for (const t of out.templates) { t.every ||= 1; t.start ||= "0000-00-00"; } // oude templates: elke week
   return out;
 }
@@ -489,9 +516,9 @@ function load() {
     const v2 = localStorage.getItem(KEY);
     if (v2) return normalize(JSON.parse(v2));
     const v1 = localStorage.getItem(OLD_KEY);        // oude versie: alleen { datum: [items] }
-    if (v1) { const d = emptyData(); d.days = JSON.parse(v1) || {}; return d; }
+    if (v1) { const d = emptyData(); d.days = JSON.parse(v1) || {}; return normalize(d); }
   } catch {}
-  return emptyData();
+  return normalize(emptyData());
 }
 let data = load();
 
@@ -505,7 +532,7 @@ function save() {
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 // =====================================================================
 // Datumhulpjes
@@ -958,7 +985,7 @@ let editing = null; // { loc, item|null }
 // De keuzes in het bewerkscherm (ronde knoppen in plaats van uitklaplijsten).
 // fs = huidige keuze: { day: "week" | "2026-12-02", time: "18:30" | "", mins, cat, every }
 let fs = { day: "week", time: "", mins: 0, cat: "", every: 0 };
-let timeOpen = false;
+let openPanel = null; // "day" | "time" | null: welk uitklappaneel open is
 
 const MINS_OPTIONS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const REPEAT_OPTIONS = [[0, "Niet"], [1, "Elke week"], [2, "Om de week"], [4, "Elke 4 weken"]];
@@ -980,33 +1007,34 @@ function chipRow(container, options, current, onPick) {
 }
 
 function renderFormChips() {
-  // Wanneer
-  const days = [{ value: "week", label: "Deze week" }];
+  // Wanneer: compacte knop, klapt een raster met dagen uit
+  const isWeek = fs.day === "week";
+  const dayLabel = isWeek ? "Deze week" : (() => { const d = parseKey(fs.day); return `${DAYS[weekdayOf(d)].slice(0, 2)} ${fmt(d)}`; })();
+  $("pDay").textContent = dayLabel;
+  $("pDay").setAttribute("aria-expanded", String(openPanel === "day"));
+  $("dayPanel").hidden = openPanel !== "day";
+  const days = [{ value: "week", label: "Deze week (geen vaste dag)" }];
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
     days.push({ value: keyOf(d), label: `${DAYS[i].slice(0, 2)} ${d.getDate()}` });
   }
-  chipRow($("cDay"), days, fs.day, v => { fs.day = v; renderFormChips(); });
+  chipRow($("cDay"), days, fs.day, v => { fs.day = v; openPanel = null; renderFormChips(); });
 
-  // Tijd (niet bij "Deze week")
-  const isWeek = fs.day === "week";
+  // Tijd (niet bij "Deze week"): compacte knop, klapt uren en minuten uit
   $("fTimeWrap").hidden = isWeek;
+  if (isWeek && openPanel === "time") openPanel = null;
   $("fTomorrow").hidden = !editing || !editing.item || isWeek;
-  chipRow($("cTime"), [
-    { value: "none", label: "Geen tijd" },
-    { value: "pick", label: fs.time ? fs.time : "Kies tijd" },
-  ], fs.time ? "pick" : "none", v => {
-    if (v === "none") { fs.time = ""; timeOpen = false; }
-    else timeOpen = !timeOpen || !fs.time;
-    renderFormChips();
-  });
-  $("timePanel").hidden = !timeOpen;
+  $("pTime").textContent = fs.time || "Geen tijd";
+  $("pTime").setAttribute("aria-expanded", String(openPanel === "time"));
+  $("timePanel").hidden = openPanel !== "time";
   const [hh, mm] = fs.time ? fs.time.split(":") : ["", ""];
   chipRow($("cHour"), HOURS.map(h => ({ value: pad(h), label: String(h) })), hh, v => {
     fs.time = `${v}:${mm || "00"}`; renderFormChips();
   });
-  chipRow($("cMin"), MINUTES.map(m => ({ value: m, label: ":" + m })), mm, v => {
-    fs.time = `${hh || "18"}:${v}`; timeOpen = false; renderFormChips();
+  chipRow($("cMin"), [...MINUTES.map(m => ({ value: m, label: ":" + m })), { value: "none", label: "Geen tijd" }], mm, v => {
+    if (v === "none") fs.time = "";
+    else fs.time = `${hh || "18"}:${v}`;
+    openPanel = null; renderFormChips();
   });
 
   // Hoe lang (een afwijkende waarde uit een oude backup blijft zichtbaar)
@@ -1021,24 +1049,15 @@ function renderFormChips() {
   chipRow($("cRepeat"), REPEAT_OPTIONS.map(([v, label]) => ({ value: v, label })), fs.every, v => { fs.every = v; renderFormChips(); });
 }
 
-// Snel kiezen: haar eigen meest gebruikte klusjes eerst, aangevuld met de startlijst.
-function quickChores() {
-  const seen = new Map(); // tekst -> {text, mins, cat, n}
-  const all = [...Object.values(data.days).flat(), ...Object.values(data.weekly).flat()];
-  for (const it of all) {
-    const k = it.text.toLowerCase();
-    const prev = seen.get(k);
-    seen.set(k, { text: it.text, mins: it.mins || prev?.mins || 0, cat: it.cat || prev?.cat || "", n: (prev?.n || 0) + 1 });
-  }
-  const mine = [...seen.values()].filter(x => x.n >= 2).sort((a, b) => b.n - a.n);
-  for (const d of DEFAULT_CHORES) if (!seen.has(d.text.toLowerCase())) mine.push(d);
-  return mine.slice(0, 16);
-}
+$("pDay").onclick = () => { openPanel = openPanel === "day" ? null : "day"; renderFormChips(); };
+$("pTime").onclick = () => { openPanel = openPanel === "time" ? null : "time"; renderFormChips(); };
+
+// Snel kiezen: haar eigen lijst met vaste klusjes (aan te vullen en te beheren).
 let quickAll = false;
 function fillQuick() {
   const q = $("quick");
   q.replaceChildren();
-  const list = quickChores();
+  const list = data.chores;
   const shown = quickAll ? list : list.slice(0, 6);
   for (const c of shown) {
     const b = el("button");
@@ -1078,7 +1097,7 @@ function openEditor(loc, item) {
     cat: item ? (item.cat || "") : "",
     every: tpl ? tpl.every : 0,
   };
-  timeOpen = false;
+  openPanel = null;
   renderFormChips();
   $("fDelete").hidden = !item;
   $("fCopy").hidden = !item;
@@ -1200,8 +1219,7 @@ for (const d of [$("editor"), $("menu")]) d.addEventListener("click", e => { if 
 // Menu: delen, vorige week kopiëren, backup
 // =====================================================================
 function openMenu() {
-  $("menuMain").hidden = false;
-  $("restoreConfirm").hidden = true;
+  showMenuView("main");
   $("lastBackup").textContent = data.lastBackup
     ? `Laatste backup: ${new Date(data.lastBackup).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}`
     : "Nog nooit een backup gemaakt";
@@ -1229,6 +1247,68 @@ for (const b of document.querySelectorAll("[data-theme-choice]")) {
   };
 }
 applyTheme(currentTheme());
+
+// ---------- Vaste klusjes beheren ----------
+function showMenuView(view) {
+  $("menuMain").hidden = view !== "main";
+  $("choresView").hidden = view !== "chores";
+  $("restoreConfirm").hidden = view !== "restore";
+  $("menuClose").hidden = view === "chores";
+}
+function renderChores() {
+  const ul = $("choreList");
+  ul.replaceChildren();
+  for (const c of data.chores) {
+    const li = el("li", "item");
+    const body = el("span", "item-body");
+    const line = el("span", "item-line");
+    if (c.cat && CATS[c.cat]) { const d = el("span", "cat-dot"); d.style.background = CATS[c.cat].color; line.append(d); }
+    line.append(el("span", "item-text", c.text));
+    body.append(line);
+    if (c.mins) body.append(el("span", "chip", fmtMins(c.mins)));
+    const del = el("button", "del-btn", "×");
+    del.setAttribute("aria-label", `${c.text} verwijderen`);
+    del.onclick = () => {
+      const i = data.chores.indexOf(c);
+      data.chores.splice(i, 1);
+      save(); renderChores();
+      toast("Verwijderd", "Ongedaan maken", () => { data.chores.splice(i, 0, c); save(); renderChores(); });
+    };
+    li.append(body, del);
+    ul.append(li);
+  }
+  if (!data.chores.length) ul.append(el("p", "hint", "Nog geen vaste klusjes."));
+}
+function addChore(text, mins, cat) {
+  const existing = data.chores.find(c => c.text.toLowerCase() === text.toLowerCase());
+  if (existing) { existing.mins = mins || existing.mins; existing.cat = cat || existing.cat; }
+  else data.chores.push({ id: uid(), text, mins: mins || 0, cat: cat || "" });
+  save();
+  return !existing;
+}
+$("mChores").onclick = () => { renderChores(); showMenuView("chores"); };
+$("choresBack").onclick = () => showMenuView("main");
+$("choreForm").onsubmit = e => {
+  e.preventDefault();
+  const text = $("choreInput").value.trim();
+  if (!text) return;
+  addChore(text, 0, "");
+  $("choreInput").value = "";
+  renderChores();
+};
+$("choresReset").onclick = () => {
+  const before = data.chores;
+  data.chores = DEFAULT_CHORES.map(c => ({ id: uid(), ...c }));
+  save(); renderChores();
+  toast("Startlijst teruggezet", "Ongedaan maken", () => { data.chores = before; save(); renderChores(); });
+};
+$("saveChore").onclick = () => {
+  const text = $("fText").value.trim();
+  if (!text) { $("fText").focus(); return; }
+  const isNew = addChore(text, fs.mins, fs.cat);
+  if (!$("quick").hidden) fillQuick();
+  toast(isNew ? "Bewaard als vast klusje" : "Vast klusje bijgewerkt");
+};
 
 function renderMaxDay() {
   chipRow($("cMaxDay"), [0, 60, 90, 120, 180, 240].map(m => ({ value: m, label: m ? fmtMins(m) : "Uit" })),
@@ -1310,13 +1390,12 @@ $("restoreFile").onchange = async e => {
     pendingRestore = obj;
     const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "onbekende datum";
     $("restoreText").textContent = `Backup van ${when} terugzetten? Alles wat nu in de app staat wordt vervangen.`;
-    $("menuMain").hidden = true;
-    $("restoreConfirm").hidden = false;
+    showMenuView("restore");
   } catch {
     toast("Dit is geen geldig backupbestand");
   }
 };
-$("restoreCancel").onclick = () => { pendingRestore = null; $("menuMain").hidden = false; $("restoreConfirm").hidden = true; };
+$("restoreCancel").onclick = () => { pendingRestore = null; showMenuView("main"); };
 $("restoreGo").onclick = () => {
   const { app, exportedAt, ...rest } = pendingRestore;
   data = normalize(rest);
