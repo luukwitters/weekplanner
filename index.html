@@ -1683,7 +1683,20 @@ if (prefs.openAt === "today") requestAnimationFrame(() => scrollToToday(false));
 
 // Offline werken + installeerbaar als app.
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    // Een app op het beginscherm wordt vaak alleen hervat, niet opnieuw geladen.
+    // Daarom bij elke terugkeer naar de app even kijken of er een nieuwe versie is.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+  // Nieuwe versie actief: meteen herladen, tenzij er net iets wordt ingevuld.
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return; // eerste installatie, niets te verversen
+    if (document.querySelector("dialog[open]")) toast("Nieuwe versie klaar", "Vernieuwen", () => location.reload());
+    else location.reload();
+  });
 }
 </script>
 </body>
