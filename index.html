@@ -7,17 +7,60 @@
 <meta name="theme-color" content="#eef3ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161718" media="(prefers-color-scheme: dark)">
 <script>
-  // Thema zo vroeg mogelijk zetten, zodat er geen flits van het verkeerde thema is.
-  // Dit is een instelling van dit toestel, dus apart van de planning (en niet in de backup).
-  (function () {
-    var t = null;
-    try { t = localStorage.getItem("weekplanner.theme"); } catch (e) {}
-    if (t === "light" || t === "dark") {
-      document.documentElement.dataset.theme = t;
-      var metas = document.querySelectorAll('meta[name="theme-color"]');
-      for (var i = 0; i < metas.length; i++) metas[i].content = t === "dark" ? "#161718" : "#eef3ef";
-    }
-  })();
+  // ---------------------------------------------------------------------
+  // Instellingen van dit toestel (uiterlijk en gedrag). Apart van de planning,
+  // dus ook niet in de backup. Staat hier bovenaan zodat de kleuren meteen kloppen.
+  // ---------------------------------------------------------------------
+  var PREFS_KEY = "weekplanner.prefs";
+  var DEFAULT_PREFS = { theme: "auto", accent: "groen", openAt: "today", past: "collapsed", haptics: true };
+
+  // Kleurthema's. Groen staat in de CSS zelf; de andere overschrijven de kleurvariabelen.
+  // light = waarden bij licht thema, dark = alleen de accentkleuren (de donkere achtergrond blijft neutraal grijs).
+  var PALETTES = {
+    groen: { name: "Groen", swatch: "#3f8a68", light: null, dark: null, bar: "#eef3ef" },
+    blauw: { name: "Blauw", swatch: "#3b6fb6", bar: "#eef2f7",
+      light: { bg: "#eef2f7", line: "#dfe6ef", ring: "#c3cfdd", muted: "#6b7889", accent: "#3b6fb6", "accent-soft": "#e0eaf6", "accent-ink": "#2c5590", done: "#a3afbe" },
+      dark:  { accent: "#6f9fe0", "accent-soft": "#232c3a", "accent-ink": "#a9c6f0" } },
+    paars: { name: "Paars", swatch: "#6b55b5", bar: "#f2f0f7",
+      light: { bg: "#f2f0f7", line: "#e4e0ef", ring: "#cdc6de", muted: "#776f88", accent: "#6b55b5", "accent-soft": "#e9e4f6", "accent-ink": "#523f94", done: "#aea6bf" },
+      dark:  { accent: "#a08ce6", "accent-soft": "#2b2738", "accent-ink": "#c9bdf2" } },
+    roze:  { name: "Roze", swatch: "#b44d74", bar: "#f8eff2",
+      light: { bg: "#f8eff2", line: "#eedfe4", ring: "#dcc4cc", muted: "#86707a", accent: "#b44d74", "accent-soft": "#f6e1e9", "accent-ink": "#923a5c", done: "#bfa6b0" },
+      dark:  { accent: "#e38aab", "accent-soft": "#382530", "accent-ink": "#f2b8cd" } },
+    grijs: { name: "Grijs", swatch: "#4a5560", bar: "#f1f2f3",
+      light: { bg: "#f1f2f3", line: "#e3e5e7", ring: "#c9cdd1", muted: "#737a80", accent: "#4a5560", "accent-soft": "#e4e7ea", "accent-ink": "#353d45", done: "#a9afb4" },
+      dark:  { accent: "#a7b2bd", "accent-soft": "#2a2e33", "accent-ink": "#d0d7de", "on-accent": "#141618" } },
+  };
+  var PALETTE_VARS = ["bg", "line", "ring", "muted", "accent", "accent-soft", "accent-ink", "done", "on-accent"];
+
+  function loadPrefs() {
+    var p = {};
+    try {
+      p = JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+      var oldTheme = localStorage.getItem("weekplanner.theme"); // oude losse instelling
+      if (oldTheme && !p.theme) p.theme = oldTheme;
+    } catch (e) {}
+    var out = {};
+    for (var k in DEFAULT_PREFS) out[k] = k in p ? p[k] : DEFAULT_PREFS[k];
+    if (!PALETTES[out.accent]) out.accent = "groen";
+    return out;
+  }
+  var prefs = loadPrefs();
+
+  function applyAppearance() {
+    var root = document.documentElement;
+    if (prefs.theme === "light" || prefs.theme === "dark") root.dataset.theme = prefs.theme;
+    else delete root.dataset.theme;
+    var dark = prefs.theme === "dark" || (prefs.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    for (var i = 0; i < PALETTE_VARS.length; i++) root.style.removeProperty("--" + PALETTE_VARS[i]);
+    var pal = PALETTES[prefs.accent];
+    var vars = dark ? pal.dark : pal.light;
+    if (vars) for (var key in vars) root.style.setProperty("--" + key, vars[key]);
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var j = 0; j < metas.length; j++) metas[j].content = dark ? "#161718" : pal.bar;
+  }
+  applyAppearance();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAppearance);
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,6 +128,15 @@
     --shadow: none;
     color-scheme: dark;
   }
+  .swatches { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .swatches button {
+    width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--card);
+    box-shadow: 0 0 0 1px var(--line); padding: 0;
+  }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+  .settings-entry { flex-direction: row; flex-wrap: wrap; column-gap: 8px; }
+  .settings-entry::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 1.2rem; order: 1; }
+  .settings-entry span { order: 2; flex-basis: 100%; }
   .seg { display: flex; gap: 4px; background: var(--bg); border-radius: 99px; padding: 4px; margin-top: 8px; width: 100%; }
   .seg button { flex: 1; border: 0; background: none; border-radius: 99px; padding: 8px 0; font-weight: 700; font-size: .88rem; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
@@ -141,6 +193,21 @@
   }
   .day.is-today { border: 2px solid var(--accent); padding: 13px 15px 5px; }
   .day.is-past { opacity: .72; }
+  .day { scroll-margin-top: 70px; }
+  .day.is-collapsed { padding: 0; }
+  .collapsed-head {
+    width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 12px 16px;
+    background: none; border: 0; text-align: left; border-radius: 22px;
+  }
+  .collapsed-sum { margin-left: auto; color: var(--muted); font-size: .85rem; font-weight: 700; }
+  .collapsed-head::after { content: "▾"; color: var(--muted); font-size: .8rem; }
+  .card-head.clickable { cursor: pointer; }
+  main.slide-next { animation: slide-next .22s ease-out; }
+  main.slide-prev { animation: slide-prev .22s ease-out; }
+  @keyframes slide-next { from { transform: translateX(40px); opacity: 0; } }
+  @keyframes slide-prev { from { transform: translateX(-40px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { main.slide-next, main.slide-prev { animation: none; } }
+  .star { color: var(--accent-ink); font-size: .9rem; flex: none; }
   .card-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
   .card-title { font-weight: 800; text-transform: capitalize; }
   .card-sub { color: var(--muted); font-size: .9rem; font-weight: 600; }
@@ -382,6 +449,7 @@
     <div class="field"><span class="field-label">Hoe lang?</span><div class="chips" id="cMins"></div></div>
     <div class="field"><span class="field-label">Soort</span><div class="chips" id="cCat"></div></div>
     <div class="field"><span class="field-label">Herhalen</span><div class="chips" id="cRepeat"></div></div>
+    <div class="field"><span class="field-label">Belangrijk</span><div class="chips" id="cStar"></div></div>
     <label>Notitie
       <textarea id="fNote" rows="2" placeholder="Bijv. ook onder het bed"></textarea>
     </label>
@@ -406,12 +474,23 @@
 <!-- Menu -->
 <dialog id="menu">
   <div class="sheet">
-    <h2>Menu</h2>
+    <h2 id="menuTitle">Menu</h2>
     <div class="menu-list" id="menuMain">
+      <p class="menu-label">Planning</p>
       <button class="menu-item" id="mShare"><b>Week delen</b><span>Stuur de planning als tekst, bijv. via WhatsApp</span></button>
       <button class="menu-item" id="mCopyWeek"><b>Vorige week kopiëren</b><span>Neem de taken van vorige week over in deze week</span></button>
       <button class="menu-item" id="mChores"><b>Vaste klusjes</b><span>De snelle keuzes bij een nieuwe taak aanpassen</span></button>
-      <p class="menu-label">Instelling</p>
+      <p class="menu-label">Backup</p>
+      <button class="menu-item" id="mBackup"><b>Backup maken</b><span id="lastBackup">Nog nooit een backup gemaakt</span></button>
+      <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <p class="menu-label">App</p>
+      <button class="menu-item settings-entry" id="mSettings"><b>Instellingen</b><span>Weergave, kleur, gedrag van de app</span></button>
+    </div>
+
+    <!-- Instellingen: hoe de app eruitziet en zich gedraagt (niet de planning zelf) -->
+    <div class="menu-list" id="settingsView" hidden>
+      <p class="menu-label">Uiterlijk</p>
       <div class="menu-item"><b>Weergave</b><span>Automatisch volgt de instelling van je telefoon</span>
         <div class="seg" id="themeSeg" role="group" aria-label="Weergave">
           <button type="button" data-theme-choice="auto">Automatisch</button>
@@ -419,13 +498,24 @@
           <button type="button" data-theme-choice="dark">Donker</button>
         </div>
       </div>
+      <div class="menu-item"><b>Kleur</b><span id="accentName"></span>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <p class="menu-label">Gedrag</p>
+      <div class="menu-item"><b>Bij openen</b><span>Waar de app begint als je hem opent</span>
+        <div class="chips" id="cOpenAt" style="margin-top:8px"></div>
+      </div>
+      <div class="menu-item"><b>Voorbije dagen</b><span>Ingeklapt scheelt scrollen</span>
+        <div class="chips" id="cPast" style="margin-top:8px"></div>
+      </div>
+      <div class="menu-item"><b>Trillen bij afvinken</b><span>Alleen op telefoons die dat kunnen</span>
+        <div class="chips" id="cHaptics" style="margin-top:8px"></div>
+      </div>
+      <p class="menu-label">Planning</p>
       <div class="menu-item"><b>Maximaal per dag</b><span>Daarboven kleurt het dagtotaal oranje</span>
         <div class="chips" id="cMaxDay" style="margin-top:8px"></div>
       </div>
-      <p class="menu-label">Backup</p>
-      <button class="menu-item" id="mBackup"><b>Backup maken</b><span id="lastBackup">Nog nooit een backup gemaakt</span></button>
-      <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
-      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <button class="btn" id="settingsBack">Terug</button>
     </div>
     <div class="menu-list" id="choresView" hidden>
       <p class="hint">Deze klusjes staan bovenaan als je een nieuwe taak maakt. Een nieuwe toevoegen kan hier, of bij een taak met "Bewaar als vast klusje" (dan gaan duur en soort mee).</p>
@@ -639,9 +729,11 @@ function stopRepeating(item, loc) {
 // =====================================================================
 let weekStart = mondayOf(new Date());
 let justDone = null;
+const expandedPast = new Set(); // voorbije dagen die ze deze sessie heeft opengeklapt
 const $ = id => document.getElementById(id);
 
-const sortItems = list => [...list].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+// Belangrijk eerst, daarna zonder tijd, daarna op tijd.
+const sortItems = list => [...list].sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || (a.time || "").localeCompare(b.time || ""));
 const sumMins = list => list.reduce((s, it) => s + (it.done ? 0 : (it.mins || 0)), 0);
 function weekRangeText() { return `${fmt(weekStart)} – ${fmt(addDays(weekStart, 6))}`; }
 function weekItems() {
@@ -664,6 +756,7 @@ function renderItem(it, loc) {
   check.onclick = () => {
     it.done = !it.done;
     justDone = it.done ? it : null; // kort "pop"-effect bij afvinken
+    if (it.done && prefs.haptics && navigator.vibrate) navigator.vibrate(12);
     save(); render(); justDone = null;
   };
 
@@ -671,6 +764,7 @@ function renderItem(it, loc) {
   const main = el("span", "item-main");
   const line = el("span", "item-line");
   if (it.time && loc.type === "day") line.append(el("span", "item-time", it.time));
+  if (it.star) { const s = el("span", "star", "★"); s.title = "Belangrijk"; line.append(s); }
   if (it.cat && CATS[it.cat]) {
     const dot = el("span", "cat-dot");
     dot.style.background = CATS[it.cat].color;
@@ -792,7 +886,7 @@ function render() {
   wsec.append(cardHead("Deze week", "", [dayChip(wlist)]));
   if (!wlist.length) wsec.append(el("p", "hint", "Klusjes die deze week moeten, maar niet op een vaste dag."));
   const wul = el("ul");
-  for (const it of wlist) wul.append(renderItem(it, wloc));
+  for (const it of sortItems(wlist)) wul.append(renderItem(it, wloc));
   wsec.append(wul);
   const wadd = el("button", "add", "+ Toevoegen");
   wadd.onclick = () => openEditor(wloc, null);
@@ -808,10 +902,29 @@ function render() {
     const sec = el("section", "card day" + (k === todayKey ? " is-today" : k < todayKey ? " is-past" : ""));
     sec.id = "d-" + k;
     sec.dataset.drop = "day:" + k;
-    sec.append(cardHead(DAYS[i], fmt(date), [
+
+    // Voorbije dag ingeklapt: één regel met de stand, tik om open te klappen
+    if (k < todayKey && prefs.past === "collapsed" && !expandedPast.has(k)) {
+      sec.classList.add("is-collapsed");
+      const doneN = list.filter(it => it.done).length;
+      const head = el("button", "collapsed-head");
+      head.append(el("span", "card-title", DAYS[i]), el("span", "card-sub", fmt(date)),
+        el("span", "collapsed-sum", list.length ? `${doneN} van ${list.length} klaar` : "Niks gepland"));
+      head.onclick = () => { expandedPast.add(k); render(); };
+      sec.append(head);
+      main.append(sec);
+      continue;
+    }
+
+    const head = cardHead(DAYS[i], fmt(date), [
       dayChip(list),
       k === todayKey ? el("span", "today-tag", "Vandaag") : null,
-    ]));
+    ]);
+    if (k < todayKey && prefs.past === "collapsed") {
+      head.classList.add("clickable");
+      head.onclick = () => { expandedPast.delete(k); render(); };
+    }
+    sec.append(head);
     const ul = el("ul");
     for (const it of sortItems(list)) ul.append(renderItem(it, loc));
     sec.append(ul);
@@ -1047,6 +1160,9 @@ function renderFormChips() {
 
   // Herhalen
   chipRow($("cRepeat"), REPEAT_OPTIONS.map(([v, label]) => ({ value: v, label })), fs.every, v => { fs.every = v; renderFormChips(); });
+
+  // Belangrijk: komt bovenaan de dag met een sterretje
+  chipRow($("cStar"), [{ value: false, label: "Nee" }, { value: true, label: "★ Ja, bovenaan" }], fs.star, v => { fs.star = v; renderFormChips(); });
 }
 
 $("pDay").onclick = () => { openPanel = openPanel === "day" ? null : "day"; renderFormChips(); };
@@ -1096,6 +1212,7 @@ function openEditor(loc, item) {
     mins: item ? (item.mins || 0) : 0,
     cat: item ? (item.cat || "") : "",
     every: tpl ? tpl.every : 0,
+    star: !!(item && item.star),
   };
   openPanel = null;
   renderFormChips();
@@ -1116,6 +1233,7 @@ function readForm() {
       time: loc.type === "day" ? fs.time : "",
       mins: fs.mins,
       cat: fs.cat,
+      star: fs.star,
       note: $("fNote").value.trim(),
     },
     every: fs.every,
@@ -1227,33 +1345,49 @@ function openMenu() {
   renderMaxDay();
   $("menu").showModal();
 }
-// Weergave: automatisch / licht / donker
-function currentTheme() {
-  try { return localStorage.getItem("weekplanner.theme") || "auto"; } catch { return "auto"; }
+// ---------- Instellingen (van dit toestel; prefs en applyAppearance staan bovenin <head>) ----------
+function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); localStorage.removeItem("weekplanner.theme"); } catch {}
 }
-function applyTheme(choice) {
-  const root = document.documentElement;
-  if (choice === "light" || choice === "dark") root.dataset.theme = choice;
-  else delete root.dataset.theme;
-  const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? "#161718" : "#eef3ef";
-  for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-pressed", String(b.dataset.themeChoice === choice));
+function setPref(key, value) {
+  prefs[key] = value;
+  savePrefs();
+  applyAppearance();
+  renderSettings();
+  render();
 }
-for (const b of document.querySelectorAll("[data-theme-choice]")) {
-  b.onclick = () => {
-    const choice = b.dataset.themeChoice;
-    try { choice === "auto" ? localStorage.removeItem("weekplanner.theme") : localStorage.setItem("weekplanner.theme", choice); } catch {}
-    applyTheme(choice);
-  };
+function renderSettings() {
+  for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-pressed", String(b.dataset.themeChoice === prefs.theme));
+  const sw = $("swatches");
+  sw.replaceChildren();
+  for (const [key, p] of Object.entries(PALETTES)) {
+    const b = el("button");
+    b.type = "button";
+    b.style.background = p.swatch;
+    b.setAttribute("aria-label", p.name);
+    b.setAttribute("aria-pressed", String(prefs.accent === key));
+    b.onclick = () => setPref("accent", key);
+    sw.append(b);
+  }
+  $("accentName").textContent = PALETTES[prefs.accent].name;
+  chipRow($("cOpenAt"), [{ value: "today", label: "Bij vandaag" }, { value: "top", label: "Bovenaan" }], prefs.openAt, v => setPref("openAt", v));
+  chipRow($("cPast"), [{ value: "collapsed", label: "Inklappen" }, { value: "open", label: "Uitgeklapt" }], prefs.past, v => setPref("past", v));
+  chipRow($("cHaptics"), [{ value: true, label: "Aan" }, { value: false, label: "Uit" }], prefs.haptics, v => setPref("haptics", v));
+  renderMaxDay();
 }
-applyTheme(currentTheme());
+for (const b of document.querySelectorAll("[data-theme-choice]")) b.onclick = () => setPref("theme", b.dataset.themeChoice);
+$("mSettings").onclick = () => { renderSettings(); showMenuView("settings"); };
+$("settingsBack").onclick = () => showMenuView("main");
 
 // ---------- Vaste klusjes beheren ----------
 function showMenuView(view) {
   $("menuMain").hidden = view !== "main";
   $("choresView").hidden = view !== "chores";
+  $("settingsView").hidden = view !== "settings";
   $("restoreConfirm").hidden = view !== "restore";
-  $("menuClose").hidden = view === "chores";
+  $("menuClose").hidden = view === "chores" || view === "settings";
+  $("menuTitle").textContent = { chores: "Vaste klusjes", settings: "Instellingen" }[view] || "Menu";
+  $("menu").scrollTop = 0;
 }
 function renderChores() {
   const ul = $("choreList");
@@ -1337,7 +1471,7 @@ $("mShare").onclick = async () => {
 // Vorige week kopiëren (herhalende taken staan er al vanzelf)
 $("mCopyWeek").onclick = () => {
   const prev = addDays(weekStart, -7);
-  const fresh = it => ({ id: uid(), text: it.text, time: it.time || "", mins: it.mins || 0, note: it.note || "", cat: it.cat || "", done: false });
+  const fresh = it => ({ id: uid(), text: it.text, time: it.time || "", mins: it.mins || 0, note: it.note || "", cat: it.cat || "", star: !!it.star, done: false });
   let n = 0;
   const copy = (from, toLoc) => {
     const target = listFor(toLoc);
@@ -1408,12 +1542,22 @@ $("restoreGo").onclick = () => {
 // =====================================================================
 // Navigatie
 // =====================================================================
-$("prev").onclick = () => { weekStart = addDays(weekStart, -7); render(); scrollTo(0, 0); };
-$("next").onclick = () => { weekStart = addDays(weekStart, 7); render(); scrollTo(0, 0); };
+// Week wisselen met een korte schuif-animatie in de richting van de nieuwe week.
+function goWeek(delta) {
+  weekStart = addDays(weekStart, 7 * delta);
+  render();
+  scrollTo(0, 0);
+  const m = $("days");
+  m.classList.remove("slide-next", "slide-prev");
+  void m.offsetWidth; // animatie opnieuw starten
+  m.classList.add(delta > 0 ? "slide-next" : "slide-prev");
+}
+$("prev").onclick = () => goWeek(-1);
+$("next").onclick = () => goWeek(1);
 $("toToday").onclick = () => { weekStart = mondayOf(new Date()); render(); scrollToToday(); };
-function scrollToToday() {
+function scrollToToday(smooth = true) {
   const t = document.querySelector(".day.is-today");
-  if (t) t.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (t) t.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
 }
 
 // Vegen naar links/rechts wisselt van week (niet in het notitieveld).
@@ -1448,6 +1592,7 @@ function toast(msg, actionLabel, action) {
 }
 
 render();
+if (prefs.openAt === "today") requestAnimationFrame(() => scrollToToday(false));
 
 // Offline werken + installeerbaar als app.
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
