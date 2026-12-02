@@ -7,9 +7,14 @@ geen account en geen server nodig.
 ## Functies
 
 - Weekoverzicht ma–zo plus een lijst "Deze week" voor klusjes zonder vaste dag
-- Herhalende taken (elke week op dezelfde dag, of elke week in "Deze week")
-- Geschatte duur per taak, met totalen per dag en "nog X te gaan" voor de week
+- Herhalende taken: elke week, om de week of elke 4 weken (op een vaste dag of in "Deze week")
+- Snel kiezen uit vaste klusjes (startlijst + wat ze zelf vaak invoert)
+- Soort/kamer per taak met een kleurbolletje
+- Geschatte duur per taak, dagtotaal (oranje boven het instelbare maximum) en "nog X te gaan" voor de week
 - Kopie van een taak maken, of alle taken van vorige week overnemen
+- Doorschuiven naar morgen, en een melding met "Naar vandaag" voor achterstallige klusjes
+- Taak lang indrukken en naar een andere dag slepen
+- Boodschappenlijst met vinkjes, te delen als tekst
 - Notities per week en per taak
 - Backup maken (delen als bestand of downloaden) en terugzetten via het menu (⋯)
 - Week delen als tekst
