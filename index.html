@@ -134,9 +134,8 @@
     box-shadow: 0 0 0 1px var(--line); padding: 0;
   }
   .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
-  .settings-entry { flex-direction: row; flex-wrap: wrap; column-gap: 8px; }
-  .settings-entry::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 1.2rem; order: 1; }
-  .settings-entry span { order: 2; flex-basis: 100%; }
+  .settings-entry { position: relative; padding-right: 48px; }
+  .settings-entry .ic { position: absolute; right: 16px; top: 50%; translate: 0 -50%; color: var(--muted); width: 20px; height: 20px; }
   .seg { display: flex; gap: 4px; background: var(--bg); border-radius: 99px; padding: 4px; margin-top: 8px; width: 100%; }
   .seg button { flex: 1; border: 0; background: none; border-radius: 99px; padding: 8px 0; font-weight: 700; font-size: .88rem; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
@@ -207,7 +206,7 @@
   @keyframes slide-next { from { transform: translateX(40px); opacity: 0; } }
   @keyframes slide-prev { from { transform: translateX(-40px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { main.slide-next, main.slide-prev { animation: none; } }
-  .star { color: var(--accent-ink); font-size: .9rem; flex: none; }
+  .star { color: var(--accent-ink); flex: none; align-self: center; display: flex; }
   .card-head { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
   .card-title { font-weight: 800; text-transform: capitalize; }
   .card-sub { color: var(--muted); font-size: .9rem; font-weight: 600; }
@@ -251,12 +250,19 @@
   .item-text { min-width: 0; overflow-wrap: anywhere; }
   .item-note { color: var(--muted); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item-meta { flex: none; display: flex; gap: 6px; align-items: center; }
-  .rep { color: var(--muted); font-size: .9rem; }
+  .rep { color: var(--muted); display: flex; }
+  /* Lijn-iconen (Lucide): nemen de tekstkleur over */
+  .ic { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; }
+  .icon-btn .ic { width: 22px; height: 22px; }
+  .check .ic { width: 15px; height: 15px; stroke-width: 3.2; }
+  .star .ic { fill: currentColor; width: .95em; height: .95em; }
+  .del-btn .ic { width: 18px; height: 18px; }
+  .card-title .ic { margin-right: 6px; color: var(--accent-ink); }
   .item.done .item-text, .item.done .item-time { color: var(--done); text-decoration: line-through; }
   .item.done .chip { opacity: .55; }
 
   .add {
-    width: 100%; margin-top: 2px; padding: 10px 0; border: 0; background: none;
+    width: 100%; margin-top: 2px; padding: 10px 0; border: 0; background: none; display: flex; align-items: center; gap: 6px;
     color: var(--muted); text-align: left; font-size: .95rem; font-weight: 700; border-radius: 10px;
   }
   .add:hover, .add:focus-visible { color: var(--accent-ink); }
@@ -369,7 +375,7 @@
   }
 
   /* Boodschap verwijderen */
-  .del-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--muted); font-size: 1.2rem; }
+  .del-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
   .del-btn:hover { background: var(--bg); color: var(--danger); }
 
   /* Achterstand */
@@ -408,12 +414,30 @@
 </style>
 </head>
 <body>
+<!-- Iconen: Lucide (ISC-licentie), zie ASSET_SOURCES.md -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+  <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+  <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></symbol>
+  <symbol id="i-shopping-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" /><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+</svg>
 
 <header>
   <div class="bar">
-    <button class="icon-btn" id="prev" aria-label="Vorige week">‹</button>
+    <button class="icon-btn" id="prev" aria-label="Vorige week"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
     <div class="week-label" id="weekLabel"></div>
-    <button class="icon-btn" id="next" aria-label="Volgende week">›</button>
+    <button class="icon-btn" id="next" aria-label="Volgende week"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
   </div>
 </header>
 
@@ -421,7 +445,7 @@
   <div class="hero-top">
     <p class="progress-text" id="progressText"></p>
     <button class="today-btn" id="toToday">Naar vandaag</button>
-    <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
   </div>
   <div class="progress"><i id="progressBar"></i></div>
 </section>
@@ -485,7 +509,7 @@
       <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       <p class="menu-label">App</p>
-      <button class="menu-item settings-entry" id="mSettings"><b>Instellingen</b><span>Weergave, kleur, gedrag van de app</span></button>
+      <button class="menu-item settings-entry" id="mSettings"><b>Instellingen</b><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Weergave, kleur, gedrag van de app</span></button>
     </div>
 
     <!-- Instellingen: hoe de app eruitziet en zich gedraagt (niet de planning zelf) -->
@@ -742,6 +766,17 @@ function weekItems() {
   return all;
 }
 
+// Icoon uit de sprite bovenaan de pagina, bijv. icon("star")
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -751,7 +786,8 @@ function el(tag, cls, text) {
 
 function renderItem(it, loc) {
   const li = el("li", "item" + (it.done ? " done" : "") + (it === justDone ? " just-done" : ""));
-  const check = el("button", "check", it.done ? "✓" : "");
+  const check = el("button", "check");
+  if (it.done) check.append(icon("check"));
   check.setAttribute("aria-label", it.done ? "Markeer als niet gedaan" : "Markeer als gedaan");
   check.onclick = () => {
     it.done = !it.done;
@@ -764,7 +800,7 @@ function renderItem(it, loc) {
   const main = el("span", "item-main");
   const line = el("span", "item-line");
   if (it.time && loc.type === "day") line.append(el("span", "item-time", it.time));
-  if (it.star) { const s = el("span", "star", "★"); s.title = "Belangrijk"; line.append(s); }
+  if (it.star) { const s = el("span", "star"); s.append(icon("star")); s.title = "Belangrijk"; line.append(s); }
   if (it.cat && CATS[it.cat]) {
     const dot = el("span", "cat-dot");
     dot.style.background = CATS[it.cat].color;
@@ -779,7 +815,7 @@ function renderItem(it, loc) {
   const meta = el("span", "item-meta");
   if (it.tpl) {
     const t = data.templates.find(t => t.id === it.tpl);
-    const r = el("span", "rep", "↻");
+    const r = el("span", "rep"); r.append(icon("repeat"));
     r.title = !t || t.every === 1 ? "Herhaalt elke week" : t.every === 2 ? "Herhaalt om de week" : "Herhaalt elke 4 weken";
     meta.append(r);
   }
@@ -840,7 +876,8 @@ function render() {
   const note = data.notes[wk] || "";
   const det = el("details", "card notes");
   const sum = el("summary");
-  sum.append(el("span", "card-title", "Notities"), el("span", "notes-preview", note ? note.split("\n")[0] : "Boodschappen, afspraken, ..."));
+  const nt = el("span", "card-title"); nt.append(icon("notebook-pen"), "Notities");
+  sum.append(nt, el("span", "notes-preview", note ? note.split("\n")[0] : "Boodschappen, afspraken, ..."));
   const ta = el("textarea");
   ta.id = "weekNote";
   ta.placeholder = "Alles wat je deze week wilt onthouden";
@@ -888,7 +925,7 @@ function render() {
   const wul = el("ul");
   for (const it of sortItems(wlist)) wul.append(renderItem(it, wloc));
   wsec.append(wul);
-  const wadd = el("button", "add", "+ Toevoegen");
+  const wadd = el("button", "add"); wadd.append(icon("plus"), "Toevoegen");
   wadd.onclick = () => openEditor(wloc, null);
   wsec.append(wadd);
   main.append(wsec);
@@ -928,7 +965,7 @@ function render() {
     const ul = el("ul");
     for (const it of sortItems(list)) ul.append(renderItem(it, loc));
     sec.append(ul);
-    const add = el("button", "add", "+ Toevoegen");
+    const add = el("button", "add"); add.append(icon("plus"), "Toevoegen");
     add.onclick = () => openEditor(loc, null);
     sec.append(add);
     main.append(sec);
@@ -945,7 +982,8 @@ function renderShopping() {
   det.open = shopOpen;
   det.ontoggle = () => { shopOpen = det.open; };
   const sum = el("summary");
-  sum.append(el("span", "card-title", "Boodschappen"),
+  const bt = el("span", "card-title"); bt.append(icon("shopping-cart"), "Boodschappen");
+  sum.append(bt,
     el("span", "notes-preview", open.length ? open.map(s => s.text).join(", ") : "Lijst is leeg"));
   det.append(sum);
 
@@ -973,12 +1011,13 @@ function renderShopping() {
   // Nog te halen bovenaan, gehaalde onderaan
   for (const s of [...open, ...data.shopping.filter(s => s.done)]) {
     const li = el("li", "item" + (s.done ? " done" : ""));
-    const check = el("button", "check", s.done ? "✓" : "");
+    const check = el("button", "check");
+    if (s.done) check.append(icon("check"));
     check.setAttribute("aria-label", s.done ? "Toch nog halen" : "Gehaald");
     check.onclick = () => { s.done = !s.done; save(); render(); };
     const t = el("span", "item-body");
     t.append(el("span", "item-text", s.text));
-    const del = el("button", "del-btn", "×");
+    const del = el("button", "del-btn"); del.append(icon("x"));
     del.setAttribute("aria-label", `${s.text} verwijderen`);
     del.onclick = () => {
       const i = data.shopping.indexOf(s);
@@ -1112,6 +1151,7 @@ function chipRow(container, options, current, onPick) {
     const b = el("button");
     b.type = "button";
     if (o.dot) { const d = el("span", "cat-dot"); d.style.background = o.dot; b.append(d); }
+    if (o.icon) b.append(icon(o.icon));
     b.append(o.label);
     b.setAttribute("aria-pressed", String(o.value === current));
     b.onclick = () => onPick(o.value);
@@ -1162,7 +1202,7 @@ function renderFormChips() {
   chipRow($("cRepeat"), REPEAT_OPTIONS.map(([v, label]) => ({ value: v, label })), fs.every, v => { fs.every = v; renderFormChips(); });
 
   // Belangrijk: komt bovenaan de dag met een sterretje
-  chipRow($("cStar"), [{ value: false, label: "Nee" }, { value: true, label: "★ Ja, bovenaan" }], fs.star, v => { fs.star = v; renderFormChips(); });
+  chipRow($("cStar"), [{ value: false, label: "Nee" }, { value: true, label: " Ja, bovenaan", icon: "star" }], fs.star, v => { fs.star = v; renderFormChips(); });
 }
 
 $("pDay").onclick = () => { openPanel = openPanel === "day" ? null : "day"; renderFormChips(); };
@@ -1400,7 +1440,7 @@ function renderChores() {
     line.append(el("span", "item-text", c.text));
     body.append(line);
     if (c.mins) body.append(el("span", "chip", fmtMins(c.mins)));
-    const del = el("button", "del-btn", "×");
+    const del = el("button", "del-btn"); del.append(icon("x"));
     del.setAttribute("aria-label", `${c.text} verwijderen`);
     del.onclick = () => {
       const i = data.chores.indexOf(c);
