@@ -123,7 +123,7 @@
     padding: 8px max(18px, env(safe-area-inset-right, 0px)) 4px max(18px, env(safe-area-inset-left, 0px));
   }
   .hero-top { display: flex; align-items: center; gap: 10px; }
-  .hero h1 { flex: 1; margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
+  .hero-top .progress-text { flex: 1; min-width: 0; font-size: 1rem; font-weight: 800; color: var(--ink); }
   .progress { height: 8px; border-radius: 99px; background: var(--line); margin: 10px 0 6px; overflow: hidden; }
   .progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
   .progress-text { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
@@ -260,13 +260,38 @@
   .cat-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; align-self: center; }
 
   /* Snel kiezen uit vaste klusjes */
-  .quick { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-  .quick::-webkit-scrollbar { display: none; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
   .quick button {
     flex: none; display: flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 99px;
     border: 1px solid var(--line); background: var(--bg); font-size: .88rem; font-weight: 700; white-space: nowrap;
   }
   .quick button small { color: var(--muted); font-weight: 600; }
+
+  /* Keuzes als ronde knoppen (in plaats van uitklaplijsten) */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: .85rem; color: var(--muted); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button {
+    display: flex; gap: 6px; align-items: center;
+    padding: 8px 13px; border-radius: 99px; border: 1px solid var(--line);
+    background: var(--bg); font-size: .9rem; font-weight: 700; color: var(--ink);
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .chips.grid { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .chips.grid button { justify-content: center; padding: 8px 0; font-variant-numeric: tabular-nums; }
+  .time-panel { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: 18px; padding: 12px; }
+  .time-panel .chips button { background: var(--card); }
+  .time-panel .chips button[aria-pressed="true"] { background: var(--accent); }
+
+  /* Op een breed scherm (laptop) zweven de vensters als afgeronde kaart in het midden */
+  @media (min-width: 700px) {
+    dialog { margin: auto; border-radius: 22px; max-width: 520px; max-height: 88vh; }
+  }
+
+  /* Boodschap verwijderen */
+  .del-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--muted); font-size: 1.2rem; }
+  .del-btn:hover { background: var(--bg); color: var(--danger); }
 
   /* Achterstand */
   .overdue { background: var(--warn-soft); color: var(--warn-ink); border-radius: 18px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
@@ -315,12 +340,11 @@
 
 <section class="hero">
   <div class="hero-top">
-    <h1>Huishouden</h1>
+    <p class="progress-text" id="progressText"></p>
     <button class="today-btn" id="toToday">Naar vandaag</button>
     <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
   </div>
   <div class="progress"><i id="progressBar"></i></div>
-  <p class="progress-text" id="progressText"></p>
 </section>
 
 <main id="days"></main>
@@ -333,42 +357,17 @@
     <label>Wat?
       <input id="fText" type="text" autocomplete="off" placeholder="Bijv. stofzuigen, was draaien" required>
     </label>
-    <div class="row">
-      <label>Wanneer
-        <select id="fDay"></select>
-      </label>
-      <label id="fTimeWrap">Tijd
-        <input id="fTime" type="time">
-      </label>
+    <div class="field"><span class="field-label">Wanneer</span><div class="chips" id="cDay"></div></div>
+    <div class="field" id="fTimeWrap"><span class="field-label">Tijd</span>
+      <div class="chips" id="cTime"></div>
+      <div class="time-panel" id="timePanel" hidden>
+        <span class="field-label">Uur</span><div class="chips grid" id="cHour"></div>
+        <span class="field-label">Minuten</span><div class="chips" id="cMin"></div>
+      </div>
     </div>
-    <div class="row">
-    <label>Hoe lang?
-      <select id="fMins">
-        <option value="0">Weet ik niet</option>
-        <option value="5">5 minuten</option>
-        <option value="10">10 minuten</option>
-        <option value="15">15 minuten</option>
-        <option value="20">20 minuten</option>
-        <option value="30">30 minuten</option>
-        <option value="45">45 minuten</option>
-        <option value="60">1 uur</option>
-        <option value="90">1,5 uur</option>
-        <option value="120">2 uur</option>
-        <option value="180">3 uur</option>
-      </select>
-    </label>
-    <label>Soort
-      <select id="fCat"></select>
-    </label>
-    </div>
-    <label>Herhalen
-      <select id="fRepeat">
-        <option value="0">Niet herhalen</option>
-        <option value="1">Elke week</option>
-        <option value="2">Om de week</option>
-        <option value="4">Elke 4 weken (± maandelijks)</option>
-      </select>
-    </label>
+    <div class="field"><span class="field-label">Hoe lang?</span><div class="chips" id="cMins"></div></div>
+    <div class="field"><span class="field-label">Soort</span><div class="chips" id="cCat"></div></div>
+    <div class="field"><span class="field-label">Herhalen</span><div class="chips" id="cRepeat"></div></div>
     <label>Notitie
       <textarea id="fNote" rows="2" placeholder="Bijv. ook onder het bed"></textarea>
     </label>
@@ -405,16 +404,9 @@
           <button type="button" data-theme-choice="dark">Donker</button>
         </div>
       </div>
-      <label class="menu-item" for="maxDay"><b>Maximaal per dag</b><span>Daarboven kleurt het dagtotaal oranje</span>
-        <select id="maxDay" style="margin-top:6px">
-          <option value="0">Geen waarschuwing</option>
-          <option value="60">1 uur</option>
-          <option value="90">1,5 uur</option>
-          <option value="120">2 uur</option>
-          <option value="180">3 uur</option>
-          <option value="240">4 uur</option>
-        </select>
-      </label>
+      <div class="menu-item"><b>Maximaal per dag</b><span>Daarboven kleurt het dagtotaal oranje</span>
+        <div class="chips" id="cMaxDay" style="margin-top:8px"></div>
+      </div>
       <p class="menu-label">Backup</p>
       <button class="menu-item" id="mBackup"><b>Backup maken</b><span id="lastBackup">Nog nooit een backup gemaakt</span></button>
       <button class="menu-item" id="mRestore"><b>Backup terugzetten</b><span>Kies een eerder gemaakt backupbestand</span></button>
@@ -717,7 +709,7 @@ function render() {
   const left = sumMins(all);
   $("progressBar").style.width = all.length ? `${Math.round(done / all.length * 100)}%` : "0";
   $("progressText").textContent = all.length === 0 ? "Nog niks gepland deze week"
-    : done === all.length ? `Alles klaar! ${done} van ${all.length} 🎉`
+    : done === all.length ? `Alles klaar! ${done} van ${all.length}`
     : `${done} van ${all.length} klaar` + (left ? ` · nog ${fmtMins(left)}` : "");
 
   const main = $("days");
@@ -846,7 +838,15 @@ function renderShopping() {
     check.onclick = () => { s.done = !s.done; save(); render(); };
     const t = el("span", "item-body");
     t.append(el("span", "item-text", s.text));
-    li.append(check, t);
+    const del = el("button", "del-btn", "×");
+    del.setAttribute("aria-label", `${s.text} verwijderen`);
+    del.onclick = () => {
+      const i = data.shopping.indexOf(s);
+      data.shopping.splice(i, 1);
+      save(); render();
+      toast("Verwijderd", "Ongedaan maken", () => { data.shopping.splice(i, 0, s); save(); render(); });
+    };
+    li.append(check, t, del);
     ul.append(li);
   }
   det.append(ul);
@@ -955,32 +955,70 @@ addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, { passive:
 // =====================================================================
 let editing = null; // { loc, item|null }
 
-function fillDaySelect(selected) {
-  const sel = $("fDay");
-  sel.replaceChildren();
-  const w = el("option", "", "Deze week (geen vaste dag)");
-  w.value = "week";
-  sel.append(w);
+// De keuzes in het bewerkscherm (ronde knoppen in plaats van uitklaplijsten).
+// fs = huidige keuze: { day: "week" | "2026-12-02", time: "18:30" | "", mins, cat, every }
+let fs = { day: "week", time: "", mins: 0, cat: "", every: 0 };
+let timeOpen = false;
+
+const MINS_OPTIONS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180];
+const REPEAT_OPTIONS = [[0, "Niet"], [1, "Elke week"], [2, "Om de week"], [4, "Elke 4 weken"]];
+const HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+const MINUTES = ["00", "15", "30", "45"];
+
+// Tekent een rij ronde knoppen; options = [{ value, label, dot? }]
+function chipRow(container, options, current, onPick) {
+  container.replaceChildren();
+  for (const o of options) {
+    const b = el("button");
+    b.type = "button";
+    if (o.dot) { const d = el("span", "cat-dot"); d.style.background = o.dot; b.append(d); }
+    b.append(o.label);
+    b.setAttribute("aria-pressed", String(o.value === current));
+    b.onclick = () => onPick(o.value);
+    container.append(b);
+  }
+}
+
+function renderFormChips() {
+  // Wanneer
+  const days = [{ value: "week", label: "Deze week" }];
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
-    const o = el("option", "", `${cap(DAYS[i])} ${fmt(d)}`);
-    o.value = keyOf(d);
-    sel.append(o);
+    days.push({ value: keyOf(d), label: `${DAYS[i].slice(0, 2)} ${d.getDate()}` });
   }
-  sel.value = selected;
-}
-function syncTimeField() {
-  const isWeek = $("fDay").value === "week";
+  chipRow($("cDay"), days, fs.day, v => { fs.day = v; renderFormChips(); });
+
+  // Tijd (niet bij "Deze week")
+  const isWeek = fs.day === "week";
   $("fTimeWrap").hidden = isWeek;
   $("fTomorrow").hidden = !editing || !editing.item || isWeek;
-}
-$("fDay").onchange = syncTimeField;
+  chipRow($("cTime"), [
+    { value: "none", label: "Geen tijd" },
+    { value: "pick", label: fs.time ? fs.time : "Kies tijd" },
+  ], fs.time ? "pick" : "none", v => {
+    if (v === "none") { fs.time = ""; timeOpen = false; }
+    else timeOpen = !timeOpen || !fs.time;
+    renderFormChips();
+  });
+  $("timePanel").hidden = !timeOpen;
+  const [hh, mm] = fs.time ? fs.time.split(":") : ["", ""];
+  chipRow($("cHour"), HOURS.map(h => ({ value: pad(h), label: String(h) })), hh, v => {
+    fs.time = `${v}:${mm || "00"}`; renderFormChips();
+  });
+  chipRow($("cMin"), MINUTES.map(m => ({ value: m, label: ":" + m })), mm, v => {
+    fs.time = `${hh || "18"}:${v}`; timeOpen = false; renderFormChips();
+  });
 
-// Soort-keuzelijst vullen
-for (const [key, c] of Object.entries(CATS)) {
-  const o = el("option", "", c.name);
-  o.value = key;
-  $("fCat").append(o);
+  // Hoe lang (een afwijkende waarde uit een oude backup blijft zichtbaar)
+  const mins = MINS_OPTIONS.includes(fs.mins) ? MINS_OPTIONS : [...MINS_OPTIONS, fs.mins].sort((a, b) => a - b);
+  chipRow($("cMins"), mins.map(m => ({ value: m, label: m ? fmtMins(m) : "?" })), fs.mins, v => { fs.mins = v; renderFormChips(); });
+
+  // Soort
+  chipRow($("cCat"), Object.entries(CATS).map(([k, c]) => ({ value: k, label: c.name, dot: k ? c.color : null })),
+    fs.cat, v => { fs.cat = v; renderFormChips(); });
+
+  // Herhalen
+  chipRow($("cRepeat"), REPEAT_OPTIONS.map(([v, label]) => ({ value: v, label })), fs.every, v => { fs.every = v; renderFormChips(); });
 }
 
 // Snel kiezen: haar eigen meest gebruikte klusjes eerst, aangevuld met de startlijst.
@@ -996,10 +1034,13 @@ function quickChores() {
   for (const d of DEFAULT_CHORES) if (!seen.has(d.text.toLowerCase())) mine.push(d);
   return mine.slice(0, 16);
 }
+let quickAll = false;
 function fillQuick() {
   const q = $("quick");
   q.replaceChildren();
-  for (const c of quickChores()) {
+  const list = quickChores();
+  const shown = quickAll ? list : list.slice(0, 6);
+  for (const c of shown) {
     const b = el("button");
     b.type = "button";
     if (c.cat) { const dot = el("span", "cat-dot"); dot.style.background = CATS[c.cat]?.color || "transparent"; b.append(dot); }
@@ -1007,37 +1048,38 @@ function fillQuick() {
     if (c.mins) b.append(el("small", "", fmtMins(c.mins)));
     b.onclick = () => {
       $("fText").value = c.text;
-      setSelect($("fMins"), c.mins || 0);
-      $("fCat").value = c.cat || "";
+      fs.mins = c.mins || 0;
+      fs.cat = c.cat || "";
+      renderFormChips();
     };
     q.append(b);
   }
-}
-// Zet een select op een waarde; bestaat die optie niet (bijv. 40 min uit een oude backup), voeg hem dan toe.
-function setSelect(sel, value) {
-  const v = String(value);
-  if (![...sel.options].some(o => o.value === v)) {
-    const o = el("option", "", fmtMins(Number(v)) || v);
-    o.value = v;
-    sel.append(o);
+  if (list.length > 6) {
+    const more = el("button", "", quickAll ? "Minder" : `Meer (${list.length - 6})`);
+    more.type = "button";
+    more.onclick = () => { quickAll = !quickAll; fillQuick(); };
+    q.append(more);
   }
-  sel.value = v;
 }
 
 function openEditor(loc, item) {
   editing = { loc, item };
   $("sheetTitle").textContent = item ? "Bewerken" : "Nieuwe taak";
   $("quick").hidden = !!item;
+  quickAll = false;
   if (!item) fillQuick();
   $("fText").value = item ? item.text : "";
-  $("fTime").value = item ? (item.time || "") : "";
-  setSelect($("fMins"), item ? (item.mins || 0) : 0);
-  $("fCat").value = item ? (item.cat || "") : "";
   $("fNote").value = item ? (item.note || "") : "";
   const tpl = item && item.tpl && data.templates.find(t => t.id === item.tpl);
-  $("fRepeat").value = String(tpl ? tpl.every : 0);
-  fillDaySelect(loc.type === "week" ? "week" : loc.key);
-  syncTimeField();
+  fs = {
+    day: loc.type === "week" ? "week" : loc.key,
+    time: item ? (item.time || "") : "",
+    mins: item ? (item.mins || 0) : 0,
+    cat: item ? (item.cat || "") : "",
+    every: tpl ? tpl.every : 0,
+  };
+  timeOpen = false;
+  renderFormChips();
   $("fDelete").hidden = !item;
   $("fCopy").hidden = !item;
   $("delConfirm").hidden = true;
@@ -1047,17 +1089,17 @@ function openEditor(loc, item) {
 }
 
 function readForm() {
-  const loc = locFromSelect($("fDay").value);
+  const loc = locFromSelect(fs.day);
   return {
     loc,
     fields: {
       text: $("fText").value.trim(),
-      time: loc.type === "day" ? $("fTime").value : "",
-      mins: Number($("fMins").value) || 0,
-      cat: $("fCat").value,
+      time: loc.type === "day" ? fs.time : "",
+      mins: fs.mins,
+      cat: fs.cat,
       note: $("fNote").value.trim(),
     },
-    every: Number($("fRepeat").value) || 0,
+    every: fs.every,
   };
 }
 
@@ -1122,7 +1164,7 @@ $("fTomorrow").onclick = () => {
   const { loc, item } = editing;
   const { fields } = readForm();
   Object.assign(item, fields);
-  const cur = $("fDay").value === "week" ? loc : locFromSelect($("fDay").value);
+  const cur = locFromSelect(fs.day);
   const next = addDays(parseKey(cur.key), 1);
   moveItem(item, loc, { type: "day", key: keyOf(next) });
   save();
@@ -1164,7 +1206,7 @@ function openMenu() {
     ? `Laatste backup: ${new Date(data.lastBackup).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}`
     : "Nog nooit een backup gemaakt";
   $("lastBackup").classList.toggle("warn", !data.lastBackup || Date.now() - new Date(data.lastBackup) > 14 * 86400000);
-  $("maxDay").value = String(data.settings.maxDay || 0);
+  renderMaxDay();
   $("menu").showModal();
 }
 // Weergave: automatisch / licht / donker
@@ -1188,10 +1230,10 @@ for (const b of document.querySelectorAll("[data-theme-choice]")) {
 }
 applyTheme(currentTheme());
 
-$("maxDay").onchange = () => {
-  data.settings.maxDay = Number($("maxDay").value) || 0;
-  save(); render();
-};
+function renderMaxDay() {
+  chipRow($("cMaxDay"), [0, 60, 90, 120, 180, 240].map(m => ({ value: m, label: m ? fmtMins(m) : "Uit" })),
+    data.settings.maxDay || 0, v => { data.settings.maxDay = v; save(); render(); renderMaxDay(); });
+}
 $("menuBtn").onclick = openMenu;
 $("menuClose").onclick = () => $("menu").close();
 
